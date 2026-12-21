@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>集团 ERP · 邮件推送中心</title>
+<style>
+  :root{
+    --bg:#f4f6fa;
+    --sidebar:#0f172a;
+    --sidebar-hover:#1b2437;
+    --primary:#2563eb;
+    --primary-d:#1d4ed8;
+    --text:#101828;
+    --muted:#667085;
+    --border:#e4e7ec;
+    --green:#12b76a;
+    --amber:#f79009;
+    --red:#f04438;
+    --radius:12px;
+    --shadow:0 1px 3px rgba(16,24,40,.08), 0 1px 2px rgba(16,24,40,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex;height:100vh;overflow:hidden}
+
+  /* ---------- 侧边栏 ---------- */
+  .sidebar{width:240px;flex-shrink:0;background:var(--sidebar);display:flex;flex-direction:column;color:#c7d0e0}
+  .brand{display:flex;align-items:center;gap:11px;padding:20px 18px 18px;border-bottom:1px solid rgba(255,255,255,.07)}
+  .brand-mark{
+    width:36px;height:36px;border-radius:9px;flex-shrink:0;
+    background:linear-gradient(135deg,#3b82f6,#6366f1);
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:800;color:#fff;letter-spacing:.5px;
+  }
+  .brand-title{font-size:14px;font-weight:600;color:#fff;line-height:1.3}
+  .brand-sub{font-size:11px;color:#7c8aa3;margin-top:2px}
+  nav{flex:1;overflow-y:auto;padding:14px 10px}
+  .nav-group{font-size:10.5px;font-weight:600;color:#5b6b85;letter-spacing:.09em;text-transform:uppercase;padding:14px 10px 7px}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;
+    font-size:13px;color:#c7d0e0;cursor:pointer;user-select:none;transition:.15s;margin-bottom:2px;
+  }
+  .nav-item:hover{background:var(--sidebar-hover);color:#fff}
+  .nav-item.active{background:var(--primary);color:#fff;font-weight:500;box-shadow:0 2px 8px rgba(37,99,235,.35)}
+  .nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:.9}
+  .nav-count{margin-left:auto;background:rgba(255,255,255,.14);font-size:11px;padding:1px 7px;border-radius:20px;font-weight:600}
+  .nav-item.active .nav-count{background:rgba(255,255,255,.24)}
+  .sidebar-foot{
+    padding:13px 18px;border-top:1px solid rgba(255,255,255,.07);
+    font-size:11.5px;color:#7c8aa3;display:flex;align-items:center;gap:8px;
+  }
+  .pulse{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(18,183,106,.18)}
+
+  /* ---------- 主区 ---------- */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .topbar{
+    height:60px;flex-shrink:0;background:#fff;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;padding:0 28px;
+  }
+  .page-title{font-size:15.5px;font-weight:600;letter-spacing:-.01em}
+
+  .content{flex:1;overflow-y:auto;padding:24px 28px 60px}
+  .view{display:none;animation:fade .22s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- 通用组件 ---------- */
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card-head{
+    display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--border);
+  }
+  .card-title{font-size:14px;font-weight:600}
+  .card-desc{font-size:12px;color:var(--muted);margin-top:2px}
+  .card-head-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .card-body{padding:18px}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;
+    color:#344054;font-size:12.5px;font-weight:500;padding:7px 13px;border-radius:8px;cursor:pointer;
+    transition:.15s;font-family:inherit;white-space:nowrap;
+  }
+  .btn:hover{background:#f9fafb;border-color:#d0d5dd}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 1px 2px rgba(37,99,235,.3)}
+  .btn-primary:hover{background:var(--primary-d);border-color:var(--primary-d)}
+  .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+  .btn-ghost{border-color:transparent;background:transparent;color:var(--primary);padding:5px 7px}
+  .btn-ghost:hover{background:#eff4ff}
+  .btn-danger{color:#b42318;border-color:#fecdca;background:#fef3f2}
+  .btn-danger:hover{background:#fee4e2;border-color:#fda29b}
+
+  table{width:100%;border-collapse:collapse}
+  th{
+    text-align:left;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.05em;
+    text-transform:uppercase;padding:9px 16px;background:#f9fafb;border-bottom:1px solid var(--border);white-space:nowrap;
+  }
+  td{padding:12px 16px;border-bottom:1px solid #f2f4f7;color:#344054;font-size:13px;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fafbfc}
+  .num{font-variant-numeric:tabular-nums}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:20px;
+    font-size:11.5px;font-weight:500;white-space:nowrap;cursor:inherit;
+  }
+  .badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+  .badge.green{background:#ecfdf3;color:#067647}
+  .badge.amber{background:#fffaeb;color:#b54708}
+  .badge.red{background:#fef3f2;color:#b42318;cursor:pointer}
+  .badge.red:hover{background:#fee4e2}
+  .badge.gray{background:#f2f4f7;color:#475467}
+  .badge.blue{background:#eff8ff;color:#175cd3}
+  .badge.purple{background:#f4f3ff;color:#5925dc}
+
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:6px}
+
+  /* ---------- 概览 ---------- */
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+  .stat{padding:16px 18px;cursor:pointer;transition:.15s}
+  .stat:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(16,24,40,.08)}
+  .stat-label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .stat-value{font-size:27px;font-weight:700;letter-spacing:-.02em;margin-top:8px;font-variant-numeric:tabular-nums}
+  .stat-value small{font-size:13px;font-weight:500;color:var(--muted);margin-left:3px}
+  .stat-foot{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .stat-foot .up{color:#067647;font-weight:600}
+  .stat-foot .warn{color:#b54708;font-weight:600}
+
+  /* ---------- 筛选栏 ---------- */
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .field{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+  .field select,.field input{
+    font-family:inherit;font-size:12.5px;color:#344054;padding:6px 10px;border:1px solid var(--border);
+    border-radius:7px;background:#fff;outline:none;transition:.15s;
+  }
+  .field select:focus,.field input:focus{border-color:#84adff;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .toolbar-right{margin-left:auto;display:flex;gap:8px}
+
+  /* ---------- 标签页 ---------- */
+  .tabs{display:flex;border-bottom:1px solid var(--border);padding:0 18px;gap:24px;background:#fff;border-radius:var(--radius) var(--radius) 0 0}
+  .tab{padding:12px 0;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s}
+  .tab.active{color:var(--text);border-color:var(--primary);font-weight:600}
+  .tab:hover{color:var(--text)}
+
+  /* ---------- 表单组件 ---------- */
+  .form-row{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;margin-bottom:14px}
+  .form-row label{font-size:12.5px;color:var(--muted);text-align:right}
+  .form-row input,.form-row select,.form-row textarea{
+    font-family:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border);
+    border-radius:7px;background:#fff;outline:none;width:100%;transition:.15s;
+  }
+  .form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:#84adff;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .form-row-inline{display:grid;grid-template-columns:120px 1fr 1fr;gap:12px;align-items:center;margin-bottom:14px}
+  .form-row-inline label{font-size:12.5px;color:var(--muted);text-align:right}
+  .form-full{margin-bottom:14px}
+  .form-full label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .form-toolbar{display:flex;gap:6px;padding:8px 10px;border:1px solid var(--border);border-bottom:none;border-radius:7px 7px 0 0;background:#f9fafb;flex-wrap:wrap}
+  .form-toolbar .btn{padding:4px 8px;font-size:11.5px}
+  .editor{
+    border:1px solid var(--border);border-radius:0 0 7px 7px;min-height:180px;padding:10px;font-size:13px;
+    background:#fff;line-height:1.8;
+  }
+  .var-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .var-tag{font-size:11px;padding:2px 8px;border-radius:5px;background:#eff4ff;color:#175cd3;cursor:pointer;border:1px solid #d1e9ff}
+  .var-tag:hover{background:#d1e9ff}
+
+  .form-section{
+    font-size:12px;font-weight:600;color:var(--text);padding:10px 0 6px;border-bottom:1px solid var(--border);
+    margin-bottom:14px;
+  }
+
+  /* ---------- 模板列表 ---------- */
+  .tpl-list{padding:14px}
+  .tpl-item{
+    padding:12px 14px;border-radius:8px;cursor:pointer;margin-bottom:6px;border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;transition:.15s;
+  }
+  .tpl-item:hover{background:#f9fafb;border-color:#d0d5dd}
+  .tpl-item h4{font-size:13px;font-weight:600;margin-bottom:3px}
+  .tpl-item p{font-size:11.5px;color:var(--muted)}
+
+  /* ---------- 失败处理页 ---------- */
+  .fail-detail-card{
+    background:#fef3f2;border:1px solid #fecdca;border-radius:10px;padding:14px 16px;margin-bottom:16px;
+  }
+  .fail-detail-card h4{font-size:13px;font-weight:600;color:#b42318;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .fail-detail-card p{font-size:12.5px;color:#344054;line-height:1.7}
+  .retry-timeline{
+    border-left:2px solid #fecdca;margin-left:8px;padding-left:16px;margin-top:8px;
+  }
+  .retry-item{margin-bottom:12px;position:relative}
+  .retry-item::before{
+    content:"";position:absolute;left:-21px;top:4px;width:10px;height:10px;border-radius:50%;
+    background:#f04438;border:2px solid #fff;box-shadow:0 0 0 2px #fecdca;
+  }
+  .retry-item .time{font-size:11.5px;color:var(--muted)}
+  .retry-item .desc{font-size:12.5px;margin-top:2px}
+
+  /* ---------- 邮件预览弹窗 ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(16,24,40,.5);backdrop-filter:blur(2px);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:28px;
+  }
+  .overlay.show{display:flex;animation:fade .18s}
+  .modal{
+    background:#fff;border-radius:14px;width:100%;max-width:720px;max-height:88vh;
+    display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 48px rgba(16,24,40,.24);
+  }
+  .modal.wide{max-width:860px}
+  .modal-head{
+    padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0;
+  }
+  .modal-head h3{font-size:14.5px;font-weight:600}
+  .modal-close{
+    margin-left:auto;width:28px;height:28px;border-radius:7px;border:none;background:#f2f4f7;
+    cursor:pointer;color:#667085;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;
+  }
+  .modal-close:hover{background:#e4e7ec}
+  .modal-body{padding:20px;overflow-y:auto;flex:1}
+  .mail-meta{display:grid;grid-template-columns:100px 1fr;gap:9px 14px;font-size:12.5px;margin-bottom:16px}
+  .mail-meta dt{color:var(--muted)}
+  .mail-meta dd{color:#344054;font-weight:500;word-break:break-all}
+  .mail-subject{
+    background:#f9fafb;border:1px solid var(--border);border-left:3px solid var(--primary);
+    border-radius:0 8px 8px 0;padding:11px 14px;font-size:13px;font-weight:600;margin-bottom:16px;
+  }
+  .attachment{
+    display:inline-flex;align-items:center;gap:9px;border:1px solid var(--border);border-radius:8px;
+    padding:8px 12px;font-size:12.5px;background:#fcfcfd;margin-bottom:16px;
+  }
+  .attachment .icon{
+    width:26px;height:26px;border-radius:6px;background:#ecfdf3;color:#067647;
+    display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;
+  }
+  .mail-body{
+    border-top:1px solid var(--border);padding-top:16px;font-size:13px;line-height:1.8;color:#344054;
+  }
+  .mail-body p{margin-bottom:10px}
+  .mail-body table{font-size:12px;margin:12px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .mail-body th{background:#f9fafb;padding:7px 10px;font-size:10.5px}
+  .mail-body td{padding:7px 10px;font-size:12px}
+  .modal-foot{
+    padding:13px 20px;border-top:1px solid var(--border);display:flex;gap:9px;justify-content:flex-end;
+    background:#fcfcfd;flex-shrink:0;
+  }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;bottom:28px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#101828;color:#fff;font-size:13px;padding:11px 20px;border-radius:9px;
+    box-shadow:0 8px 24px rgba(16,24,40,.3);transition:.25s;z-index:200;display:flex;align-items:center;gap:9px;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .ok{color:#32d583;font-weight:700}
+
+  .empty-note{
+    padding:26px;text-align:center;color:var(--muted);font-size:12.5px;
+    background:#fcfcfd;border:1px dashed var(--border);border-radius:10px;margin:0 18px 18px;
+  }
+  .link{color:var(--primary);cursor:pointer;font-weight:500;white-space:nowrap}
+  .link:hover{text-decoration:underline}
+  .btn{white-space:nowrap}
+
+  /* ---------- V6 新增：场景接入 / 缺货删单 ---------- */
+  .badge.orange{background:#fff4ed;color:#b93815}
+  .badge.teal{background:#f0fdf9;color:#107569}
+  .stat-grid.four{grid-template-columns:repeat(4,1fr)}
+  .stat-grid.four .stat-value{font-size:24px}
+  .stat-grid.four .stat-label{font-size:11.5px}
+
+  .step-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .step{border:1px solid var(--border);border-radius:10px;padding:13px 14px;background:#fcfcfd;position:relative}
+  .step-idx{
+    width:20px;height:20px;border-radius:6px;background:#eff4ff;color:#175cd3;font-size:11px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;margin-bottom:8px;
+  }
+  .step h5{font-size:12.5px;font-weight:600;margin-bottom:4px}
+  .step p{font-size:11.5px;color:var(--muted);line-height:1.65}
+  .step .dur{font-size:10.5px;color:#175cd3;background:#eff4ff;border-radius:5px;padding:1px 6px;display:inline-block;margin-top:7px}
+
+  .cap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .cap-col h5{font-size:12px;font-weight:600;color:var(--text);margin-bottom:9px;display:flex;align-items:center;gap:6px}
+  .cap-col ul{list-style:none}
+  .cap-col li{
+    font-size:12px;color:#475467;padding:6px 0;border-bottom:1px dashed #eef1f5;display:flex;align-items:center;gap:7px;
+  }
+  .cap-col li:last-child{border-bottom:none}
+  .cap-col li::before{content:"";width:5px;height:5px;border-radius:50%;background:#98a2b3;flex-shrink:0}
+  .cap-col li b{font-weight:600;color:#344054}
+  .cap-col li span.tag-new{
+    margin-left:auto;font-size:10px;color:#107569;background:#f0fdf9;border:1px solid #ccfbef;border-radius:4px;padding:0 4px;
+  }
+
+  pre.code{
+    background:#0f172a;color:#d6e2f5;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;line-height:1.75;padding:14px 16px;border-radius:10px;overflow-x:auto;
+  }
+  pre.code .k{color:#7dd3fc}
+  pre.code .s{color:#a7f3d0}
+  pre.code .c{color:#64748b}
+
+  /* 语言切换 chips */
+  .lang-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  .lang-chip{
+    font-size:12px;padding:4px 11px;border-radius:20px;border:1px solid var(--border);background:#fff;
+    color:#475467;cursor:pointer;transition:.15s;
+  }
+  .lang-chip:hover{border-color:#d0d5dd;background:#f9fafb}
+  .lang-chip.active{background:#eff4ff;border-color:#84adff;color:#175cd3;font-weight:600}
+
+  /* 邮件正文内的信息表 */
+  .info-grid{display:grid;grid-template-columns:164px 1fr;gap:6px 12px;font-size:12.5px;margin:10px 0 14px}
+  .info-grid dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .info-grid dt{color:#667085}
+  .info-grid dd{color:#344054;font-weight:500}
+  .mail-body h5{font-size:13px;font-weight:600;margin:14px 0 6px}
+  .mail-body .total-line{
+    font-size:12.5px;font-weight:600;background:#f9fafb;border:1px solid var(--border);border-radius:7px;
+    padding:8px 12px;margin-top:10px;display:inline-block;
+  }
+
+  /* 动态解析配置块 */
+  .radio-row{display:flex;gap:18px;align-items:center;font-size:12.5px;color:#344054}
+  .radio-row label{display:flex;align-items:center;gap:6px;cursor:pointer;color:#344054;font-size:12.5px;text-align:left;white-space:nowrap}
+  .radio-row input[type=radio],.radio-row input[type=checkbox]{width:auto;flex-shrink:0;margin:0;accent-color:#2563eb}
+  .prio-list{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .prio-item{
+    display:flex;align-items:center;gap:9px;padding:8px 11px;font-size:12.5px;background:#fff;
+    border-bottom:1px solid #f2f4f7;
+  }
+  .prio-item:last-child{border-bottom:none}
+  .prio-item .rank{
+    width:18px;height:18px;border-radius:5px;background:#eff4ff;color:#175cd3;font-size:10.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .prio-item .prio-actions{margin-left:auto;display:flex;gap:4px;flex-shrink:0}
+  .prio-btn{
+    width:22px;height:22px;border:1px solid var(--border);background:#fff;border-radius:5px;
+    color:#475467;font-size:10.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;
+  }
+  .prio-btn:hover:not(:disabled){background:#eff4ff;color:#175cd3;border-color:#b2ccff}
+  .prio-btn:disabled{opacity:.35;cursor:not-allowed}
+  .cfg-box{background:#f9fafb;border:1px solid var(--border);border-radius:9px;padding:13px 14px;margin-bottom:14px}
+  .cfg-box .form-row:last-child{margin-bottom:0}
+  .cfg-note{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+
+  .two-col{display:grid;gap:16px}
+  .t-tight th,.t-tight td{padding-left:11px;padding-right:11px}
+  .nowrap{white-space:nowrap}
+
+  /* 语言映射 mini 表 */
+  .lang-map{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .lang-map-cell{padding:9px 12px;border-bottom:1px solid #f2f4f7;border-right:1px solid #f2f4f7;font-size:12px;color:#344054}
+  .lang-map-cell:nth-child(4n){border-right:none}
+  .lang-map-cell.head{background:#f9fafb;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+  .lang-map-cell .lg{font-size:11px;color:#175cd3;background:#eff4ff;border-radius:4px;padding:1px 6px;margin-left:auto}
+
+  @media (max-width:1180px){
+    .stat-grid{grid-template-columns:repeat(2,1fr)}
+    .stat-grid.four{grid-template-columns:repeat(2,1fr)}
+    .step-grid{grid-template-columns:repeat(2,1fr)}
+    .cap-grid{grid-template-columns:1fr}
+    .lang-map{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ================= 侧边栏 ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">ERP</div>
+      <div>
+        <div class="brand-title">邮件推送中心</div>
+        <div class="brand-sub">V6 · 多场景 · 多语言</div>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-group">监控</div>
+      <a class="nav-item active" data-view="dashboard" data-title="运行概览">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        运行概览
+      </a>
+
+      <div class="nav-group">配置</div>
+      <a class="nav-item" data-view="orgs" data-title="组织邮箱配置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        组织邮箱配置
+      </a>
+      <a class="nav-item" data-view="routes" data-title="路由与模板">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v5a3 3 0 0 0 3 3h6"/></svg>
+        路由与模板
+      </a>
+
+      <div class="nav-group">业务推送</div>
+      <a class="nav-item" data-view="daily" data-title="每日合并推送">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+        每日合并推送
+        <span class="nav-count">2</span>
+      </a>
+      <a class="nav-item" data-view="container" data-title="货柜即时推送">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-6 9 6v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21V11M15 21V11"/></svg>
+        货柜即时推送
+        <span class="nav-count">1</span>
+      </a>
+      <a class="nav-item" data-view="stock" data-title="缺货删单推送">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M6 6v13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6"/><path d="M9 6V4h6v2M10 11v5M14 11v5"/></svg>
+        缺货删单推送
+        <span class="nav-count">3</span>
+      </a>
+
+      <div class="nav-group">审计</div>
+      <a class="nav-item" data-view="logs" data-title="推送日志">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        推送日志
+      </a>
+      <a class="nav-item" data-view="fail" data-title="失败处理">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        失败处理
+        <span class="nav-count">1</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span class="pulse"></span> SMTP 服务正常 · 9/9 组织
+    </div>
+  </aside>
+
+  <!-- ================= 主区域 ================= -->
+  <div class="main">
+    <header class="topbar">
+      <div class="page-title" id="pageTitle">运行概览</div>
+    </header>
+
+    <div class="content">
+
+      <!-- ============ 概览 ============ -->
+      <section class="view active" id="view-dashboard">
+        <div class="stat-grid">
+          <div class="card stat">
+            <div class="stat-label">今日推送成功</div>
+            <div class="stat-value">34<small>封</small></div>
+            <div class="stat-foot"><span class="up">▲ 21%</span> 较昨日</div>
+          </div>
+          <div class="card stat">
+            <div class="stat-label">待推送批次</div>
+            <div class="stat-value">3<small>批</small></div>
+            <div class="stat-foot">下次调度 01:00 · 缺货删单即时发送</div>
+          </div>
+          <div class="card stat" onclick="goToFail()">
+            <div class="stat-label">推送失败 <span style="color:var(--muted);font-weight:400">（点击处理）</span></div>
+            <div class="stat-value" style="color:#b42318">2<small>封</small></div>
+            <div class="stat-foot"><span class="warn">需人工处理</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">最近 10 条推送事件</div>
+              <div class="card-desc">按发送时间倒序排列</div>
+            </div>
+            <div class="card-head-actions">
+              <button class="btn btn-sm" onclick="toast('已跳转至完整日志')">查看全部</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>时间</th><th>场景</th><th>发件组织</th><th>发件邮箱</th><th>邮件主题</th><th>收件人</th><th>状态</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="num">14:02</td>
+                <td><span class="badge orange">缺货删单</span></td>
+                <td>ALPHA AIGOSTAR SL</td>
+                <td class="mono">hr01@aigostar.com</td>
+                <td>【Stock Out Deletion Notice】GXSD202612210003</td>
+                <td class="mono">emma.devries@aigostar.com</td>
+                <td><span class="badge red" onclick="goToFail()">失败</span></td>
+              </tr>
+              <tr>
+                <td class="num">12:03</td>
+                <td><span class="badge blue">货柜即时</span></td>
+                <td>SANMU EXPRESS HK</td>
+                <td class="mono">san@sanmuhk.com</td>
+                <td>Notification of Container Shipment</td>
+                <td class="mono">doc@nobleza.eu</td>
+                <td><span class="badge red" onclick="goToFail()">失败</span></td>
+              </tr>
+              <tr>
+                <td class="num">11:42</td>
+                <td><span class="badge orange">缺货删单</span></td>
+                <td>ALPHA AIGOSTAR SL</td>
+                <td class="mono">hr01@aigostar.com</td>
+                <td>【缺货删单通知】GXSD202612210001</td>
+                <td class="mono">zhang.wei@aigostar.com</td>
+                <td><span class="badge green">已送达</span></td>
+              </tr>
+              <tr>
+                <td class="num">11:15</td>
+                <td><span class="badge blue">货柜即时</span></td>
+                <td>AIGOLEO LIMITED HK</td>
+                <td class="mono">cloud@aigoleo.hk</td>
+                <td>Notification of Container Shipment</td>
+                <td class="mono">Aigostarfr@aigostar.com</td>
+                <td><span class="badge green">已送达</span></td>
+              </tr>
+              <tr>
+                <td class="num">09:42</td>
+                <td><span class="badge blue">货柜即时</span></td>
+                <td>AIGOSTAR SPAIN HK</td>
+                <td class="mono">zoe@aigostar.com</td>
+                <td>Notification of Container Shipment</td>
+                <td class="mono">admin02@artelights.com</td>
+                <td><span class="badge green">已送达</span></td>
+              </tr>
+              <tr>
+                <td class="num">09:33</td>
+                <td><span class="badge orange">缺货删单</span></td>
+                <td>AIGOSTAR SP.Z O.O.</td>
+                <td class="mono">admin02_pl@aigostar.com</td>
+                <td>【Powiadomienie o usunięciu】GXSD202612210007</td>
+                <td class="mono">anna.kowalska@aigostar.com</td>
+                <td><span class="badge green">已送达</span></td>
+              </tr>
+              <tr>
+                <td class="num">01:00</td>
+                <td><span class="badge purple">每日合并</span></td>
+                <td>AGZZX OPTOELECTRONICS</td>
+                <td class="mono">leo@fzagzzx.com</td>
+                <td>出货通知</td>
+                <td class="mono">zoe@aigostar.com</td>
+                <td><span class="badge green">已送达</span></td>
+              </tr>
+              <tr>
+                <td class="num">01:00</td>
+                <td><span class="badge purple">每日合并</span></td>
+                <td>FUZHOU INFINITE</td>
+                <td class="mono">alex@fzinfinite.com</td>
+                <td>出货通知</td>
+                <td class="mono">san@sanmuhk.com</td>
+                <td><span class="badge green">已送达</span></td>
+              </tr>
+              <tr>
+                <td class="num">01:00</td>
+                <td><span class="badge purple">每日合并</span></td>
+                <td>AGZZX OPTOELECTRONICS</td>
+                <td class="mono">leo@fzagzzx.com</td>
+                <td>聚合结果为空</td>
+                <td>—</td>
+                <td><span class="badge gray">跳过</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 组织邮箱 ============ -->
+      <section class="view" id="view-orgs">
+        <div class="toolbar">
+          <div class="field">
+            组织角色：
+            <select><option>全部</option><option>集团</option><option>国内主体</option><option>香港中转</option><option>海外主体</option></select>
+          </div>
+          <div class="field">
+            状态：
+            <select><option>全部</option><option>启用</option><option>停用</option></select>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn">批量测试</button>
+            <button class="btn btn-primary" onclick="openOrgModal()">+ 新增组织邮箱</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">组织 × 邮箱映射</div>
+              <div class="card-desc">发件人身份由「单据所属组织」决定，而非登录用户 —— 这是整套闭环可信度的基础</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>组织</th><th>角色</th><th>发件邮箱</th><th>SMTP 服务器</th><th>域名认证</th><th>状态</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>集团总部</b><br><span style="font-size:11.5px;color:#667085">JT-001 · 集团级 · 不绑定账套 / 国家</span></td>
+                <td><span class="badge purple">集团</span></td>
+                <td class="mono">system@aigostar.com</td>
+                <td class="mono">smtp.aigostar.com:465</td>
+                <td><span class="badge green">SPF/DKIM 已对齐</span></td>
+                <td><span class="badge green">启用</span></td>
+                <td style="text-align:right"><span class="link" onclick="openOrgModal('group')">编辑</span></td>
+              </tr>
+              <tr>
+                <td><b>AGZZX OPTOELECTRONICS TECHNOLOGY CO.,LTD</b><br><span style="font-size:11.5px;color:#667085">CN-001</span></td>
+                <td><span class="badge gray">国内主体</span></td>
+                <td class="mono">leo@fzagzzx.com</td>
+                <td class="mono">smtp.fzagzzx.com:465</td>
+                <td><span class="badge green">SPF/DKIM 已对齐</span></td>
+                <td><span class="badge green">启用</span></td>
+                <td style="text-align:right"><span class="link" onclick="openOrgModal()">编辑</span></td>
+              </tr>
+              <tr>
+                <td><b>FUZHOU INFINITE INFORMATION TECHNOLOGY CO.,LTD.</b><br><span style="font-size:11.5px;color:#667085">CN-002</span></td>
+                <td><span class="badge gray">国内主体</span></td>
+                <td class="mono">alex@fzinfinite.com</td>
+                <td class="mono">smtp.fzinfinite.com:465</td>
+                <td><span class="badge green">SPF/DKIM 已对齐</span></td>
+                <td><span class="badge green">启用</span></td>
+                <td style="text-align:right"><span class="link" onclick="openOrgModal()">编辑</span></td>
+              </tr>
+              <tr>
+                <td><b>AIGOSTAR SPAIN LIMITED HK</b><br><span style="font-size:11.5px;color:#667085">HK-001</span></td>
+                <td><span class="badge blue">香港中转</span></td>
+                <td class="mono">zoe@aigostar.com</td>
+                <td class="mono">smtp.aigostar.com:465</td>
+                <td><span class="badge green">SPF/DKIM 已对齐</span></td>
+                <td><span class="badge green">启用</span></td>
+                <td style="text-align:right"><span class="link" onclick="openOrgModal()">编辑</span></td>
+              </tr>
+              <tr>
+                <td><b>AIGOLEO LIMITED HK</b><br><span style="font-size:11.5px;color:#667085">HK-002</span></td>
+                <td><span class="badge blue">香港中转</span></td>
+                <td class="mono">cloud@aigoleo.hk</td>
+                <td class="mono">smtp.aigoleo.hk:465</td>
+                <td><span class="badge green">SPF/DKIM 已对齐</span></td>
+                <td><span class="badge green">启用</span></td>
+                <td style="text-align:right"><span class="link" onclick="openOrgModal()">编辑</span></td>
+              </tr>
+              <tr>
+                <td><b>SANMU EXPRESS LIMITED HK</b><br><span style="font-size:11.5px;color:#667085">HK-003</span></td>
+                <td><span class="badge blue">香港中转</span></td>
+                <td class="mono">san@sanmuhk.com</td>
+                <td class="mono">smtp.sanmuhk.com:465</td>
+                <td><span class="badge green">SPF/DKIM 已对齐</span></td>
+                <td><span class="badge green">启用</span></td>
+                <td style="text-align:right"><span class="link" onclick="openOrgModal()">编辑</span></td>
+              </tr>
+              <tr>
+                <td><b>ALPHA AIGOSTAR SL</b><br><span style="font-size:11.5px;color:#667085">ES-001 · 西班牙账套</span></td>
+                <td><span class="badge orange">海外主体</span></td>
+                <td class="mono">hr01@aigostar.com</td>
+                <td class="mono">smtp.aigostar.com:465</td>
+                <td><span class="badge green">SPF/DKIM 已对齐</span></td>
+                <td><span class="badge green">启用</span></td>
+                <td style="text-align:right"><span class="link" onclick="openOrgModal()">编辑</span></td>
+              </tr>
+              <tr>
+                <td><b>ARTE LIGHT S.R.L.</b><br><span style="font-size:11.5px;color:#667085">IT-001 · 意大利账套</span></td>
+                <td><span class="badge orange">海外主体</span></td>
+                <td class="mono">admin02@artelights.com</td>
+                <td class="mono">smtp.artelights.com:465</td>
+                <td><span class="badge green">SPF/DKIM 已对齐</span></td>
+                <td><span class="badge green">启用</span></td>
+                <td style="text-align:right"><span class="link" onclick="openOrgModal()">编辑</span></td>
+              </tr>
+              <tr>
+                <td><b>AIGOSTAR SP.Z O.O.</b><br><span style="font-size:11.5px;color:#667085">PL-001 · 波兰账套</span></td>
+                <td><span class="badge orange">海外主体</span></td>
+                <td class="mono">admin02_pl@aigostar.com</td>
+                <td class="mono">smtp.aigostar.com:465</td>
+                <td><span class="badge green">SPF/DKIM 已对齐</span></td>
+                <td><span class="badge green">启用</span></td>
+                <td style="text-align:right"><span class="link" onclick="openOrgModal()">编辑</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 路由与模板 ============ -->
+      <section class="view" id="view-routes">
+        <div class="card">
+          <div class="tabs">
+            <div class="tab active" data-tab="route">收件人路由规则</div>
+            <div class="tab" data-tab="tpl">邮件模板配置</div>
+          </div>
+
+          <!-- 路由规则面板 -->
+          <div class="tab-panel" id="tab-route">
+            <div class="toolbar" style="margin:16px 18px 0">
+              <div class="field">
+                链路：
+                <select><option>全部链路</option><option>国内 → 中转</option><option>中转 → 国外</option><option>内部业务通知</option></select>
+              </div>
+              <div class="field">
+                收件人类型：
+                <select><option>全部</option><option>固定邮箱</option><option>动态解析</option></select>
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-primary" onclick="openRouteModal()">+ 新增路由规则</button>
+              </div>
+            </div>
+
+            <div style="padding:0 18px 18px">
+              <table class="t-tight">
+                <thead>
+                  <tr><th>规则编码</th><th>链路</th><th>发件组织</th><th>收件人类型</th><th>收件 / 抄送规则</th><th>触发方式</th><th>模板组</th><th>状态</th><th></th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="mono nowrap">CN-HK-0001</td>
+                    <td class="nowrap"><span class="badge gray">国内→中转</span></td>
+                    <td>AGZZX OPTOELECTRONICS</td>
+                    <td class="nowrap"><span class="badge gray">固定邮箱</span></td>
+                    <td style="font-size:12px">收件：AIGOSTAR SPAIN HK<br><span style="color:#667085">抄送：finance@fzagzzx.com</span></td>
+                    <td><span class="badge purple">每日合并 · 01:00</span></td>
+                    <td class="mono nowrap">CN-HK-0001</td>
+                    <td class="nowrap"><span class="badge green">启用</span></td>
+                    <td class="nowrap" style="text-align:right"><span class="link" onclick="openRouteModal()">编辑</span></td>
+                  </tr>
+                  <tr>
+                    <td class="mono nowrap">CN-HK-0002</td>
+                    <td class="nowrap"><span class="badge gray">国内→中转</span></td>
+                    <td>FUZHOU INFINITE</td>
+                    <td class="nowrap"><span class="badge gray">固定邮箱</span></td>
+                    <td style="font-size:12px">收件：SANMU EXPRESS HK<br><span style="color:#667085">抄送：—</span></td>
+                    <td><span class="badge purple">每日合并 · 01:00</span></td>
+                    <td class="mono nowrap">CN-HK-0001</td>
+                    <td class="nowrap"><span class="badge green">启用</span></td>
+                    <td class="nowrap" style="text-align:right"><span class="link" onclick="openRouteModal()">编辑</span></td>
+                  </tr>
+                  <tr>
+                    <td class="mono nowrap">HK-IT-0001</td>
+                    <td class="nowrap"><span class="badge gray">中转→国外</span></td>
+                    <td>AIGOSTAR SPAIN HK</td>
+                    <td class="nowrap"><span class="badge gray">固定邮箱</span></td>
+                    <td style="font-size:12px">收件：ARTE LIGHT S.R.L.<br><span style="color:#667085">抄送：financial@artelights.com</span></td>
+                    <td><span class="badge blue">货柜即时</span></td>
+                    <td class="mono nowrap">HK-XX-0001</td>
+                    <td class="nowrap"><span class="badge green">启用</span></td>
+                    <td class="nowrap" style="text-align:right"><span class="link" onclick="openRouteModal()">编辑</span></td>
+                  </tr>
+                  <tr>
+                    <td class="mono nowrap">HK-FR-0001</td>
+                    <td class="nowrap"><span class="badge gray">中转→国外</span></td>
+                    <td>AIGOLEO LIMITED HK</td>
+                    <td class="nowrap"><span class="badge gray">固定邮箱</span></td>
+                    <td style="font-size:12px">收件：AIGOSTAR SARL<br><span style="color:#667085">抄送：luna@aigostar.com</span></td>
+                    <td><span class="badge blue">货柜即时</span></td>
+                    <td class="mono nowrap">HK-XX-0001</td>
+                    <td class="nowrap"><span class="badge green">启用</span></td>
+                    <td class="nowrap" style="text-align:right"><span class="link" onclick="openRouteModal()">编辑</span></td>
+                  </tr>
+                  <tr>
+                    <td class="mono nowrap">HK-XX-9999</td>
+                    <td class="nowrap"><span class="badge gray">中转→国外</span></td>
+                    <td>SANMU EXPRESS HK</td>
+                    <td class="nowrap"><span class="badge gray">固定邮箱</span></td>
+                    <td style="font-size:12px">收件：其他组织（默认）<br><span style="color:#667085">抄送：—</span></td>
+                    <td><span class="badge blue">货柜即时</span></td>
+                    <td class="mono nowrap">HK-XX-0001</td>
+                    <td class="nowrap"><span class="badge green">启用</span></td>
+                    <td class="nowrap" style="text-align:right"><span class="link" onclick="openRouteModal()">编辑</span></td>
+                  </tr>
+                  <tr style="background:#fffdf9">
+                    <td class="mono nowrap">INT-ST-ES-0001</td>
+                    <td class="nowrap"><span class="badge orange">内部业务通知</span></td>
+                    <td>ALPHA AIGOSTAR SL</td>
+                    <td class="nowrap"><span class="badge teal">动态解析</span></td>
+                    <td style="font-size:12px">主收件：销售单业务员<br><span style="color:#667085">抄送：品牌经理、单据创建人</span></td>
+                    <td><span class="badge orange">事件驱动 · 即时发送</span></td>
+                    <td class="mono nowrap">INT-ST-0003</td>
+                    <td class="nowrap"><span class="badge green">启用</span></td>
+                    <td class="nowrap" style="text-align:right"><span class="link" onclick="openRouteModal()">编辑</span></td>
+                  </tr>
+                  <tr style="background:#fffdf9">
+                    <td class="mono nowrap">INT-ST-IT-0001</td>
+                    <td class="nowrap"><span class="badge orange">内部业务通知</span></td>
+                    <td>ARTE LIGHT S.R.L.</td>
+                    <td class="nowrap"><span class="badge teal">动态解析</span></td>
+                    <td style="font-size:12px">主收件：销售单业务员<br><span style="color:#667085">抄送：品牌经理、单据创建人</span></td>
+                    <td><span class="badge orange">事件驱动 · 即时发送</span></td>
+                    <td class="mono nowrap">INT-ST-0003</td>
+                    <td class="nowrap"><span class="badge green">启用</span></td>
+                    <td class="nowrap" style="text-align:right"><span class="link" onclick="openRouteModal()">编辑</span></td>
+                  </tr>
+                  <tr style="background:#fffdf9">
+                    <td class="mono nowrap">INT-ST-PL-0001</td>
+                    <td class="nowrap"><span class="badge orange">内部业务通知</span></td>
+                    <td>AIGOSTAR SP.Z O.O.</td>
+                    <td class="nowrap"><span class="badge teal">动态解析</span></td>
+                    <td style="font-size:12px">主收件：销售单业务员<br><span style="color:#667085">抄送：品牌经理、单据创建人</span></td>
+                    <td><span class="badge orange">事件驱动 · 即时发送</span></td>
+                    <td class="mono nowrap">INT-ST-0003</td>
+                    <td class="nowrap"><span class="badge green">启用</span></td>
+                    <td class="nowrap" style="text-align:right"><span class="link" onclick="openRouteModal()">编辑</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="empty-note" style="text-align:left">
+              ℹ️ <b>动态解析优先级：</b>员工档案内部邮箱 → 员工档案外部邮箱 → OAS【邮箱推送管理 → 收件组】→ 钉钉组织架构用户邮箱。逐级兜底，任一级命中即停止；全部未命中时转入失败队列，由专人补录后重发。
+            </div>
+          </div>
+
+          <!-- 邮件模板面板 -->
+          <div class="tab-panel" id="tab-tpl" style="display:none">
+            <div class="tpl-list">
+              <div class="tpl-item">
+                <div>
+                  <h4>国内→香港出货通知</h4>
+                  <p>CN-HK-0001 · 每日合并场景 · <b>1</b> 个语言版本</p>
+                  <div style="display:flex;gap:5px;margin-top:7px">
+                    <span class="badge gray" style="font-size:10.5px">中文</span>
+                  </div>
+                </div>
+                <button class="btn btn-sm btn-ghost" onclick="openTplModal('cn')">编辑</button>
+              </div>
+              <div class="tpl-item">
+                <div>
+                  <h4>香港→国外清关通知</h4>
+                  <p>HK-XX-0001 · 货柜即时场景 · <b>1</b> 个语言版本</p>
+                  <div style="display:flex;gap:5px;margin-top:7px">
+                    <span class="badge gray" style="font-size:10.5px">English</span>
+                  </div>
+                </div>
+                <button class="btn btn-sm btn-ghost" onclick="openTplModal('en')">编辑</button>
+              </div>
+              <div class="tpl-item" style="border-color:#fed7aa;background:#fffdf9">
+                <div>
+                  <h4>缺货删单通知</h4>
+                  <p>INT-ST-0003 · 内部业务通知场景 · <b>5</b> 个语言版本 · 按部门自动匹配</p>
+                  <div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap">
+                    <span class="badge blue" style="font-size:10.5px">中文</span>
+                    <span class="badge blue" style="font-size:10.5px">Español</span>
+                    <span class="badge blue" style="font-size:10.5px">Italiano</span>
+                    <span class="badge blue" style="font-size:10.5px">Polski</span>
+                    <span class="badge blue" style="font-size:10.5px">English</span>
+                  </div>
+                </div>
+                <button class="btn btn-sm btn-ghost" onclick="openStockTplModal('cn')">编辑</button>
+              </div>
+              <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="openNewTplModal()">+ 新建模板组</button>
+            </div>
+            <div class="empty-note" style="text-align:left;margin-top:0">
+              ℹ️ <b>模板组机制：</b>一个场景对应一个模板组，组内按语言维护多个版本。发送时按收件人所属部门/国家自动匹配语言，新增语种只需在组内加一个语言版本，无需新建模板编码。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 每日合并推送 ============ -->
+      <section class="view" id="view-daily">
+        <div class="toolbar">
+          <div class="field">业务日期：<input type="date" value="2026-10-26"></div>
+          <div class="field">
+            发件组织：
+            <select><option>AGZZX OPTOELECTRONICS</option><option>FUZHOU INFINITE</option><option>AIGOSTAR SPAIN HK</option></select>
+          </div>
+          <div class="field">
+            状态：
+            <select><option>全部</option><option>待推送</option><option>已推送</option><option>已跳过</option><option>推送失败</option></select>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn" onclick="toast('已重新执行当日聚合查询')">重新聚合</button>
+            <button class="btn btn-primary" onclick="toast('已触发批量推送任务')">批量推送</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">2026-10-26 聚合批次</div>
+              <div class="card-desc">每日凌晨 01:00 自动调度，按「发件组织 + 收件中转方」分组，同组内全部单据合并为一封邮件</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>批次</th><th>发件组织</th><th>收件方</th><th>单据类型</th><th>单据数</th><th>明细行</th><th>金额合计</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">20261026-01</td>
+                <td>AGZZX OPTOELECTRONICS</td>
+                <td>AIGOSTAR SPAIN HK</td>
+                <td>特殊销售单</td>
+                <td class="num">3</td>
+                <td class="num">24</td>
+                <td class="num">¥186,420.00</td>
+                <td><span class="badge amber">待推送</span></td>
+                <td>
+                  <button class="btn btn-sm btn-ghost" onclick="openDailyPreview()">预览</button>
+                  <button class="btn btn-sm" onclick="pushDaily(this)">立即推送</button>
+                </td>
+              </tr>
+              <tr>
+                <td class="mono">20261026-02</td>
+                <td>FUZHOU INFINITE</td>
+                <td>SANMU EXPRESS HK</td>
+                <td>入库单</td>
+                <td class="num">1</td>
+                <td class="num">8</td>
+                <td class="num">¥52,300.00</td>
+                <td><span class="badge amber">待推送</span></td>
+                <td>
+                  <button class="btn btn-sm btn-ghost" onclick="openDailyPreview()">预览</button>
+                  <button class="btn btn-sm" onclick="pushDaily(this)">立即推送</button>
+                </td>
+              </tr>
+              <tr>
+                <td class="mono">20261026-00</td>
+                <td>AGZZX OPTOELECTRONICS</td>
+                <td>SANMU EXPRESS HK</td>
+                <td>—</td>
+                <td class="num">0</td>
+                <td class="num">0</td>
+                <td>—</td>
+                <td><span class="badge gray">已跳过</span></td>
+                <td><span style="font-size:12px;color:#98a2b3">无数据，未生成邮件</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty-note" style="text-align:left">
+            ℹ️ <b>无数据不发送：</b>01:00 调度时该组织当日无符合条件单据，聚合结果集为空，任务直接结束，未进入邮件生成与发送分支。
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 货柜即时推送 ============ -->
+      <section class="view" id="view-container">
+        <div class="toolbar">
+          <div class="field">
+            目的国：
+            <select><option>全部</option><option>意大利</option><option>法国</option><option>西班牙</option><option>德国</option></select>
+          </div>
+          <div class="field">
+            推送状态：
+            <select><option>全部</option><option>已发送</option><option>待触发</option><option>失败</option></select>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn">导出</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">清关资料推送队列</div>
+              <div class="card-desc">审批状态变更为「已通过」的瞬间触发，每个货柜独立成封，附件取自审批通过的清关资料</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>货柜号</th><th>目的国</th><th>国外公司</th><th>清关资料号</th><th>系统溢价</th><th>审批状态</th><th>推送状态</th><th>发送时间</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono"><b>MSKU1234567</b></td>
+                <td>意大利</td>
+                <td>ARTE LIGHT S.R.L.</td>
+                <td class="mono">AASCGHG202602250003</td>
+                <td class="num">€ 1,284.50</td>
+                <td><span class="badge green">已通过</span></td>
+                <td><span class="badge green">已发送</span></td>
+                <td class="num">10-26 09:42</td>
+                <td><button class="btn btn-sm btn-ghost" onclick="openContainerPreview('MSKU1234567','意大利','ARTE LIGHT S.R.L.','admin02@artelights.com','AASCGHG202602250003')">查看邮件</button></td>
+              </tr>
+              <tr>
+                <td class="mono"><b>TCLU7654321</b></td>
+                <td>法国</td>
+                <td>AIGOSTAR SARL</td>
+                <td class="mono">AASCGHG202602250002</td>
+                <td class="num">€ 968.20</td>
+                <td><span class="badge green">已通过</span></td>
+                <td><span class="badge green">已发送</span></td>
+                <td class="num">10-26 11:15</td>
+                <td><button class="btn btn-sm btn-ghost" onclick="openContainerPreview('TCLU7654321','法国','AIGOSTAR SARL','Aigostarfr@aigostar.com','AASCGHG202602250002')">查看邮件</button></td>
+              </tr>
+              <tr>
+                <td class="mono"><b>OOLU9081726</b></td>
+                <td>意大利</td>
+                <td>EURO PET S.R.L.</td>
+                <td class="mono">AASCGHG202602250004</td>
+                <td class="num">€ 1,102.00</td>
+                <td><span class="badge amber">审批中</span></td>
+                <td><span class="badge gray">待触发</span></td>
+                <td>—</td>
+                <td><span style="font-size:12px;color:#98a2b3">审批通过后自动发送</span></td>
+              </tr>
+              <tr>
+                <td class="mono"><b>CMAU3344556</b></td>
+                <td>西班牙</td>
+                <td>IMPERIAL NOBLEZA SL</td>
+                <td class="mono">AASCGHG202602250001</td>
+                <td class="num">€ 640.75</td>
+                <td><span class="badge green">已通过</span></td>
+                <td><span class="badge red" onclick="goToFail()">失败</span></td>
+                <td class="num">10-26 12:03</td>
+                <td><button class="btn btn-sm" onclick="goToFail()">处理</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty-note" style="text-align:left;color:#b42318;background:#fef3f2;border-color:#fecdca">
+            ✕ <b>CMAU3344556 推送失败：</b>SMTP 550 5.1.1 收件方地址不存在（doc@nobleza.eu）。已记录至失败处理页，请核对收件人后重试。
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 缺货删单推送 ============ -->
+      <section class="view" id="view-stock">
+        <div class="toolbar">
+          <div class="field">
+            账套：
+            <select><option>全部</option><option>西班牙</option><option>意大利</option><option>波兰</option></select>
+          </div>
+          <div class="field">
+            部门：
+            <select>
+              <option>全部部门</option>
+              <option>西班牙一部</option><option>西班牙二部</option><option>ES001 部</option><option>荷兰部</option>
+              <option>意大利一部</option><option>意大利二部</option><option>IT001 部</option>
+              <option>波兰一部</option><option>波兰二部</option>
+            </select>
+          </div>
+          <div class="field">
+            推送状态：
+            <select><option>全部</option><option>已发送</option><option>失败</option></select>
+          </div>
+          <div class="field">删单时间：<input type="date" value="2026-10-26"> 至 <input type="date" value="2026-10-26"></div>
+          <div class="toolbar-right">
+            <button class="btn" onclick="toast('已导出缺货删单推送清单')">导出清单</button>
+            <button class="btn" onclick="toast('已重新扫描当日删单记录')">重新扫描</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head">
+            <div>
+              <div class="card-title">缺货删单推送队列</div>
+              <div class="card-desc">仓库复核完成且存在商品删除记录时即时上报并推送；每条删单记录独立成一封邮件，不设等待窗口</div>
+            </div>
+            <div class="card-head-actions">
+              <span class="badge orange">复核完成即时推送</span>
+            </div>
+          </div>
+          <table class="t-tight">
+            <thead>
+              <tr><th>销售单号</th><th>客户名称</th><th>发货仓库 · 账套</th><th>删单时间</th><th>业务员 · 部门</th><th>删除商品 · 金额</th><th>语言</th><th>状态</th><th style="text-align:right">操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono nowrap"><b>GXSD202612210001</b></td>
+                <td>IMPORTADORA LEVANTE S.L.</td>
+                <td class="nowrap">ILLESCAS I001<br><span class="badge gray" style="font-size:10px;margin-top:4px">西班牙</span></td>
+                <td class="num nowrap">12-21 11:42</td>
+                <td>张伟<br><span style="font-size:11.5px;color:#667085">西班牙一部</span></td>
+                <td class="num nowrap">3 个 · €186.40</td>
+                <td class="nowrap"><span class="badge blue" style="font-size:10.5px">中文</span></td>
+                <td class="nowrap"><span class="badge green">已发送</span></td>
+                <td style="text-align:right"><button class="btn btn-sm btn-ghost" onclick="openStockPreview('GXSD202612210001','cn')">查看邮件</button></td>
+              </tr>
+              <tr>
+                <td class="mono nowrap"><b>GXSD202612210003</b></td>
+                <td>NUEVA CASA S.L.</td>
+                <td class="nowrap">ILLESCAS I001<br><span class="badge gray" style="font-size:10px;margin-top:4px">西班牙</span></td>
+                <td class="num nowrap">12-21 14:02</td>
+                <td>Emma de Vries<br><span style="font-size:11.5px;color:#667085">荷兰部</span></td>
+                <td class="num nowrap">2 个 · €214.60</td>
+                <td class="nowrap"><span class="badge blue" style="font-size:10.5px">English</span></td>
+                <td class="nowrap"><span class="badge red" onclick="goToFail()">失败</span></td>
+                <td style="text-align:right"><button class="btn btn-sm" onclick="goToFail()">处理</button></td>
+              </tr>
+              <tr>
+                <td class="mono nowrap"><b>GXSD202612210004</b></td>
+                <td>ARTE LIGHT S.R.L.</td>
+                <td class="nowrap">四号仓 0001<br><span class="badge gray" style="font-size:10px;margin-top:4px">意大利</span></td>
+                <td class="num nowrap">12-21 10:05</td>
+                <td>李娜<br><span style="font-size:11.5px;color:#667085">意大利一部</span></td>
+                <td class="num nowrap">1 个 · €98.60</td>
+                <td class="nowrap"><span class="badge blue" style="font-size:10.5px">中文</span></td>
+                <td class="nowrap"><span class="badge green">已发送</span></td>
+                <td style="text-align:right"><button class="btn btn-sm btn-ghost" onclick="openStockPreview('GXSD202612210004','cn')">查看邮件</button></td>
+              </tr>
+              <tr>
+                <td class="mono nowrap"><b>GXSD202612210007</b></td>
+                <td>AIGOSTAR SP.Z O.O.</td>
+                <td class="nowrap">公司仓库 PL01<br><span class="badge gray" style="font-size:10px;margin-top:4px">波兰</span></td>
+                <td class="num nowrap">12-21 09:33</td>
+                <td>Anna Kowalska<br><span style="font-size:11.5px;color:#667085">波兰二部</span></td>
+                <td class="num nowrap">2 个 · €276.50</td>
+                <td class="nowrap"><span class="badge blue" style="font-size:10.5px">Polski</span></td>
+                <td class="nowrap"><span class="badge green">已发送</span></td>
+                <td style="text-align:right"><button class="btn btn-sm btn-ghost" onclick="openStockPreview('GXSD202612210007','pl')">查看邮件</button></td>
+              </tr>
+              <tr>
+                <td class="mono nowrap"><b>GXSD202612210008</b></td>
+                <td>DOM HANDLOWY LIMA SP.Z O.O.</td>
+                <td class="nowrap">公司仓库 PL01<br><span class="badge gray" style="font-size:10px;margin-top:4px">波兰</span></td>
+                <td class="num nowrap">12-21 08:58</td>
+                <td>王强<br><span style="font-size:11.5px;color:#667085">波兰一部</span></td>
+                <td class="num nowrap">1 个 · €132.00</td>
+                <td class="nowrap"><span class="badge blue" style="font-size:10.5px">中文</span></td>
+                <td class="nowrap"><span class="badge green">已发送</span></td>
+                <td style="text-align:right"><button class="btn btn-sm btn-ghost" onclick="openStockPreview('GXSD202612210008','cn')">查看邮件</button></td>
+              </tr>
+              <tr>
+                <td class="mono nowrap"><b>GXSD202612210006</b></td>
+                <td>ARTE LIGHT S.R.L.</td>
+                <td class="nowrap">四号仓 0001<br><span class="badge gray" style="font-size:10px;margin-top:4px">意大利</span></td>
+                <td class="num nowrap">12-21 09:12</td>
+                <td>陈晨<br><span style="font-size:11.5px;color:#667085">IT001 部</span></td>
+                <td class="num nowrap">2 个 · €167.30</td>
+                <td class="nowrap"><span class="badge blue" style="font-size:10.5px">中文</span></td>
+                <td class="nowrap"><span class="badge green">已发送</span></td>
+                <td style="text-align:right"><button class="btn btn-sm btn-ghost" onclick="openStockPreview('GXSD202612210006','cn')">查看邮件</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="two-col" style="grid-template-columns:1.05fr 1fr">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">账套 × 语言匹配</div>
+                <div class="card-desc">语言版本由账套国家标识 + 销售单所属部门共同决定</div>
+              </div>
+            </div>
+            <div class="card-body" style="padding:14px 16px">
+              <div class="lang-map">
+                <div class="lang-map-cell head">账套</div>
+                <div class="lang-map-cell head">国家标识</div>
+                <div class="lang-map-cell head">默认语言</div>
+                <div class="lang-map-cell head">判定依据</div>
+
+                <div class="lang-map-cell">西班牙账套</div>
+                <div class="lang-map-cell">ES</div>
+                <div class="lang-map-cell"><span class="lg">Español</span></div>
+                <div class="lang-map-cell" style="font-size:11.5px;color:#667085">账套国家</div>
+
+                <div class="lang-map-cell">意大利账套</div>
+                <div class="lang-map-cell">IT</div>
+                <div class="lang-map-cell"><span class="lg">Italiano</span></div>
+                <div class="lang-map-cell" style="font-size:11.5px;color:#667085">账套国家</div>
+
+                <div class="lang-map-cell">波兰账套</div>
+                <div class="lang-map-cell">PL</div>
+                <div class="lang-map-cell"><span class="lg">Polski</span></div>
+                <div class="lang-map-cell" style="font-size:11.5px;color:#667085">账套国家</div>
+
+                <div class="lang-map-cell">集团 / 无账套</div>
+                <div class="lang-map-cell">—</div>
+                <div class="lang-map-cell"><span class="lg">中文</span></div>
+                <div class="lang-map-cell" style="font-size:11.5px;color:#667085">系统默认</div>
+              </div>
+              <div class="cfg-note">
+                部门级例外（西/意/波一部用中文、荷兰部用 English）在模板组内单独指定语言版本，不覆盖账套默认规则；新增账套时只需在组织配置填写国家标识，语言自动生效。
+              </div>
+              <div class="cfg-note" style="margin-top:10px">
+                邮件主题、正文、明细表头与合计单位随语言版本整体切换；附件文件名统一为「销售单号_缺货删单明细_日期.xlsx」，便于跨语言检索与归档。
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">本场景规则要点</div>
+                <div class="card-desc">场景配置全部界面化，与其他场景互相隔离</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-section" style="padding-top:0">触发规则</div>
+              <ul style="list-style:none">
+                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 触发时机：仓库复核完成，且检测到商品删除记录（账套：西班牙 / 意大利 / 波兰）</li>
+                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 发送时机：事件到达即生成并发送，不设等待窗口，每条删单记录独立成封</li>
+                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 幂等键：销售单号，同一销售单重复上报只发一次</li>
+              </ul>
+              <div class="form-section" style="margin-top:8px">收件人</div>
+              <ul style="list-style:none">
+                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 收件人：销售单业务员</li>
+                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 抄送：品牌经理（必选）+ 单据创建人（可配置）</li>
+                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 取值：员工档案内部邮箱 → 外部邮箱 → OAS 收件组 → 钉钉组织架构邮箱，逐级兜底</li>
+              </ul>
+              <div class="form-section" style="margin-top:8px">内容与附件</div>
+              <ul style="list-style:none">
+                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 正文内嵌缺货明细表（条码 / 商品 / 订单数量 / 删除数量 / 删除金额）+ 合计，语言随账套国家</li>
+                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 附件：销售单退回商品查询完整明细 <span class="mono" style="font-size:11.5px">SO-xxx_缺货删单明细_日期.xlsx</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 推送日志 ============ -->
+      <section class="view" id="view-logs">
+        <div class="toolbar">
+          <div class="field">时间范围：<input type="date" value="2026-10-26"> 至 <input type="date" value="2026-10-26"></div>
+          <div class="field">
+            场景：
+            <select><option>全部</option><option>每日合并</option><option>货柜即时</option><option>缺货删单</option></select>
+          </div>
+          <div class="field">
+            状态：
+            <select><option>全部</option><option>成功</option><option>失败</option><option>跳过</option></select>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn">导出 CSV</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">推送日志</div>
+              <div class="card-desc">幂等键：每日合并按「批次号」、货柜即时按「货柜号 + 清关资料单号」、缺货删单按「销售单号」，全链路可追溯</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>发送时间</th><th>场景</th><th>发件组织</th><th>收件人</th><th>主题 / 幂等键</th><th>附件</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="num">12-21 14:02:11</td>
+                <td><span class="badge orange">缺货删单</span></td>
+                <td>ALPHA AIGOSTAR SL</td>
+                <td class="mono">emma.devries@aigostar.com</td>
+                <td><span class="mono">GXSD202612210003</span></td>
+                <td class="num">1 个</td>
+                <td><span class="badge red" onclick="goToFail()">失败</span></td>
+                <td><button class="btn btn-sm btn-ghost" onclick="goToFail()">处理</button></td>
+              </tr>
+              <tr>
+                <td class="num">12-21 11:42:26</td>
+                <td><span class="badge orange">缺货删单</span></td>
+                <td>ALPHA AIGOSTAR SL</td>
+                <td class="mono">zhang.wei@aigostar.com</td>
+                <td><span class="mono">GXSD202612210001</span></td>
+                <td class="num">1 个</td>
+                <td><span class="badge green">成功</span></td>
+                <td><button class="btn btn-sm btn-ghost" onclick="openStockLogDetail('GXSD202612210001','cn','成功')">详情</button></td>
+              </tr>
+              <tr>
+                <td class="num">12-21 09:33:52</td>
+                <td><span class="badge orange">缺货删单</span></td>
+                <td>AIGOSTAR SP.Z O.O.</td>
+                <td class="mono">anna.kowalska@aigostar.com</td>
+                <td><span class="mono">GXSD202612210007</span></td>
+                <td class="num">1 个</td>
+                <td><span class="badge green">成功</span></td>
+                <td><button class="btn btn-sm btn-ghost" onclick="openStockLogDetail('GXSD202612210007','pl','成功')">详情</button></td>
+              </tr>
+              <tr>
+                <td class="num">10-26 12:03:41</td>
+                <td><span class="badge blue">货柜即时</span></td>
+                <td>SANMU EXPRESS HK</td>
+                <td class="mono">doc@nobleza.eu</td>
+                <td><span class="mono">CMAU3344556 / AASCGHG202602250001</span></td>
+                <td class="num">1 个</td>
+                <td><span class="badge red" onclick="goToFail()">失败</span></td>
+                <td><button class="btn btn-sm btn-ghost" onclick="goToFail()">处理</button></td>
+              </tr>
+              <tr>
+                <td class="num">10-26 11:15:08</td>
+                <td><span class="badge blue">货柜即时</span></td>
+                <td>AIGOLEO LIMITED HK</td>
+                <td class="mono">Aigostarfr@aigostar.com</td>
+                <td><span class="mono">TCLU7654321 / AASCGHG202602250002</span></td>
+                <td class="num">1 个</td>
+                <td><span class="badge green">成功</span></td>
+                <td><button class="btn btn-sm btn-ghost" onclick="openLogDetail()">详情</button></td>
+              </tr>
+              <tr>
+                <td class="num">10-26 09:42:33</td>
+                <td><span class="badge blue">货柜即时</span></td>
+                <td>AIGOSTAR SPAIN HK</td>
+                <td class="mono">admin02@artelights.com</td>
+                <td><span class="mono">MSKU1234567 / AASCGHG202602250003</span></td>
+                <td class="num">1 个</td>
+                <td><span class="badge green">成功</span></td>
+                <td><button class="btn btn-sm btn-ghost" onclick="openLogDetail()">详情</button></td>
+              </tr>
+              <tr>
+                <td class="num">10-26 01:00:12</td>
+                <td><span class="badge purple">每日合并</span></td>
+                <td>AGZZX OPTOELECTRONICS</td>
+                <td class="mono">zoe@aigostar.com</td>
+                <td><span class="mono">20261026-01</span></td>
+                <td class="num">1 个</td>
+                <td><span class="badge green">成功</span></td>
+                <td><button class="btn btn-sm btn-ghost" onclick="openLogDetail()">详情</button></td>
+              </tr>
+              <tr>
+                <td class="num">10-26 01:00:09</td>
+                <td><span class="badge purple">每日合并</span></td>
+                <td>AGZZX OPTOELECTRONICS</td>
+                <td>—</td>
+                <td>聚合结果为空</td>
+                <td>—</td>
+                <td><span class="badge gray">跳过</span></td>
+                <td><button class="btn btn-sm btn-ghost" onclick="openLogDetail()">详情</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 失败处理页面 ============ -->
+      <section class="view" id="view-fail">
+        <div class="toolbar">
+          <div class="field">失败时间：<input type="date" value="2026-10-26"> 至 <input type="date" value="2026-10-26"></div>
+          <div class="field">
+            失败类型：
+            <select><option>全部</option><option>收件人不存在</option><option>SMTP连接失败</option><option>附件生成失败</option><option>邮箱限流</option></select>
+          </div>
+          <div class="field">
+            处理状态：
+            <select><option>全部</option><option>待处理</option><option>处理中</option><option>已解决</option></select>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn">批量重试</button>
+            <button class="btn btn-primary" onclick="toast('已导出失败清单')">导出清单</button>
+          </div>
+        </div>
+
+        <div class="two-col" style="grid-template-columns:1fr 1.2fr">
+          <!-- 左侧失败列表 -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">待处理失败记录</div>
+                <div class="card-desc">共 2 条待处理，自动重试 3 次失败后进入人工处理队列</div>
+              </div>
+            </div>
+            <table class="t-tight">
+              <thead>
+                <tr><th>时间</th><th>场景</th><th>发件组织</th><th>失败原因</th><th>重试</th><th>状态</th></tr>
+              </thead>
+              <tbody>
+                <tr style="background:#eff4ff">
+                  <td class="num">12:03:41</td>
+                  <td><span class="badge blue">货柜即时</span></td>
+                  <td>SANMU EXPRESS HK</td>
+                  <td class="nowrap" style="font-size:11.5px">550 收件人不存在</td>
+                  <td class="num nowrap">3/3</td>
+                  <td class="nowrap"><span class="badge red">待处理</span></td>
+                </tr>
+                <tr>
+                  <td class="num">14:02:11</td>
+                  <td><span class="badge orange">缺货删单</span></td>
+                  <td>ALPHA AIGOSTAR SL</td>
+                  <td class="nowrap" style="font-size:11.5px">邮箱未解析</td>
+                  <td class="num nowrap">3/3</td>
+                  <td class="nowrap"><span class="badge red">待处理</span></td>
+                </tr>
+                <tr>
+                  <td class="num">01:12:05</td>
+                  <td><span class="badge purple">每日合并</span></td>
+                  <td>AGZZX OPTOELECTRONICS</td>
+                  <td class="nowrap" style="font-size:11.5px">附件生成超时</td>
+                  <td class="num nowrap">1/3</td>
+                  <td class="nowrap"><span class="badge green">已自动恢复</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 右侧失败详情 -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">失败详情 · 货柜 CMAU3344556</div>
+                <div class="card-desc">关联清关资料单 AASCGHG202602250001</div>
+              </div>
+              <div class="card-head-actions">
+                <span class="badge red">待处理</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="fail-detail-card">
+                <h4>⚠️ 失败原因：收件人邮箱地址不存在</h4>
+                <p><b>SMTP 返回码：</b>550 5.1.1 <span class="mono">doc@nobleza.eu</span> - User unknown</p>
+                <p><b>触发场景：</b>清关资料审批通过后自动触发推送</p>
+                <p><b>发件邮箱：</b><span class="mono">san@sanmuhk.com</span></p>
+              </div>
+
+              <div class="form-section">重试轨迹</div>
+              <div class="retry-timeline">
+                <div class="retry-item">
+                  <div class="time">12:03:41 · 第 3 次重试（失败）</div>
+                  <div class="desc">SMTP 550 5.1.1 收件人不存在，达到最大重试次数，进入人工处理队列</div>
+                </div>
+                <div class="retry-item">
+                  <div class="time">12:08:41 · 第 2 次重试（失败）</div>
+                  <div class="desc">自动重试，同样返回 550 错误</div>
+                </div>
+                <div class="retry-item">
+                  <div class="time">12:03:41 · 第 1 次发送（失败）</div>
+                  <div class="desc">首次触发推送，SMTP 返回收件人不存在</div>
+                </div>
+              </div>
+
+              <div class="form-section" style="margin-top:20px">处理操作</div>
+              <div class="form-row">
+                <label>修改收件人</label>
+                <input type="text" value="doc@nobleza.eu" id="failToEmail">
+              </div>
+              <div class="form-row">
+                <label>更换发件邮箱</label>
+                <select>
+                  <option>san@sanmuhk.com（当前）</option>
+                  <option>finance@sanmuhk.com</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>处理备注</label>
+                <textarea rows="2" placeholder="填写处理说明，如：已联系对方更新邮箱地址"></textarea>
+              </div>
+
+              <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+                <button class="btn btn-danger" onclick="toast('已标记为忽略')">标记忽略</button>
+                <button class="btn" onclick="toast('已标记为处理中')">暂存</button>
+                <button class="btn btn-primary" onclick="retryFail()">修改后重试</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================= 通用弹窗 ================= -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modalBox">
+    <div class="modal-head">
+      <h3 id="modalTitle">详情</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot">
+      <button class="btn" onclick="closeModal()">关闭</button>
+      <button class="btn btn-primary" onclick="closeModal();toast('操作已执行')">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="ok">✓</span><span id="toastText"></span></div>
+
+<script>
+  /* ---------- 视图切换 ---------- */
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      item.classList.add('active');
+      const view = item.dataset.view;
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+      document.getElementById('pageTitle').textContent = item.dataset.title;
+      document.querySelector('.content').scrollTop = 0;
+    });
+  });
+
+  /* ---------- 跳转到失败处理页 ---------- */
+  function goToFail() {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelector('[data-view="fail"]').classList.add('active');
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-fail').classList.add('active');
+    document.getElementById('pageTitle').textContent = '失败处理';
+    document.querySelector('.content').scrollTop = 0;
+  }
+
+  /* ---------- 标签切换 ---------- */
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const parent = tab.closest('.tabs');
+      parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const tabKey = tab.dataset.tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.style.display = p.id === 'tab-' + tabKey ? 'block' : 'none');
+    });
+  });
+
+  /* ---------- 邮箱来源优先级排序 ---------- */
+  function movePrio(btn, dir) {
+    const item = btn.closest('.prio-item');
+    const list = item.parentElement;
+    const items = [...list.children];
+    const i = items.indexOf(item);
+    const j = i + dir;
+    if (j < 0 || j >= items.length) return;
+    if (dir < 0) list.insertBefore(item, items[i - 1]);
+    else list.insertBefore(items[i + 1], item);
+    refreshPrioRanks();
+    toast('邮箱来源优先级已调整');
+  }
+  function refreshPrioRanks() {
+    const list = document.getElementById('prioList');
+    if (!list) return;
+    [...list.children].forEach((it, idx) => {
+      it.querySelector('.rank').textContent = idx + 1;
+      const ups = it.querySelector('.prio-btn:first-child');
+      const downs = it.querySelector('.prio-btn:last-child');
+      ups.disabled = idx === 0;
+      downs.disabled = idx === list.children.length - 1;
+    });
+  }
+
+  /* ---------- Toast ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastText').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  /* ---------- 弹窗通用方法 ---------- */
+  function openModal(html, title='详情', showFoot=true, wide=false) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = html;
+    document.getElementById('modalFoot').style.display = showFoot ? 'flex' : 'none';
+    document.getElementById('modalBox').classList.toggle('wide', wide);
+    document.getElementById('overlay').classList.add('show');
+  }
+  function closeModal() {
+    document.getElementById('overlay').classList.remove('show');
+  }
+  document.getElementById('overlay').addEventListener('click', e => {
+    if (e.target.id === 'overlay') closeModal();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  /* ---------- 1. 组织邮箱详细维护弹窗 ---------- */
+  function openOrgModal(role) {
+    const isGroup = role === 'group';
+    const html = `
+      <div class="form-section">基础信息</div>
+      <div class="form-row">
+        <label>组织名称</label>
+        <input type="text" value="${isGroup ? '集团总部' : 'AGZZX OPTOELECTRONICS TECHNOLOGY CO.,LTD'}">
+      </div>
+      <div class="form-row-inline">
+        <label>组织编码</label>
+        <input type="text" value="${isGroup ? 'JT-001' : 'CN-001'}" disabled>
+        <select id="orgRole" onchange="toggleGroupFields()">
+          <option ${isGroup ? 'selected' : ''}>集团</option>
+          <option ${isGroup ? '' : 'selected'}>国内主体</option>
+          <option>香港中转</option>
+          <option>海外主体</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>绑定ERP账套</label>
+        <select id="orgLedger">
+          <option value="">— 不绑定（集团级）</option>
+          <option ${isGroup ? '' : 'selected'}>AGZZX 国内销售账套</option>
+          <option>西班牙账套</option>
+          <option>意大利账套</option>
+          <option>波兰账套</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>所属国家</label>
+        <select id="orgCountry">
+          <option value="">— 不适用（集团级）</option>
+          <option ${isGroup ? '' : 'selected'}>CN</option>
+          <option>HK</option>
+          <option>ES</option>
+          <option>IT</option>
+          <option>PL</option>
+          <option>FR</option>
+          <option>DE</option>
+          <option>US</option>
+          <option>GB</option>
+        </select>
+      </div>
+
+      <div class="form-section">发件邮箱配置</div>
+      <div class="form-row">
+        <label>发件人显示名称</label>
+        <input type="text" value="${isGroup ? '集团总部' : 'AGZZX OPTOELECTRONICS'}">
+      </div>
+      <div class="form-row">
+        <label>发件邮箱地址</label>
+        <input type="text" value="${isGroup ? 'system@aigostar.com' : 'leo@fzagzzx.com'}">
+      </div>
+
+      <div class="form-section">SMTP服务器配置</div>
+      <div class="form-row-inline">
+        <label>SMTP服务器</label>
+        <input type="text" value="${isGroup ? 'smtp.aigostar.com' : 'smtp.fzagzzx.com'}">
+        <input type="text" value="465">
+      </div>
+      <div class="form-row-inline">
+        <label>加密方式</label>
+        <select>
+          <option>SSL/TLS（推荐）</option>
+          <option>STARTTLS</option>
+          <option>不加密</option>
+        </select>
+        <select>
+          <option>授权码认证</option>
+          <option>密码认证</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>邮箱授权码</label>
+        <input type="password" value="************">
+      </div>
+
+      <div class="form-section">状态与备注</div>
+      <div class="form-row">
+        <label>邮箱状态</label>
+        <select>
+          <option>启用</option>
+          <option>停用</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>最后测试时间</label>
+        <input type="text" value="2026-10-20 14:32:18 · 测试通过" disabled>
+      </div>
+      <div class="form-row">
+        <label>备注</label>
+        <textarea rows="2" placeholder="填写配置说明、联系人等信息"></textarea>
+      </div>
+      <div class="cfg-note" id="groupNote" style="margin-top:4px">
+        组织角色为「集团」时，绑定ERP账套与所属国家允许为空，仅用于系统级通用通知发件。
+      </div>
+
+      <div style="text-align:right;margin-top:20px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" onclick="closeModal()">取消</button>
+        <button class="btn" onclick="toast('连通性测试通过')">测试连接</button>
+        <button class="btn btn-primary" onclick="closeModal();toast('组织邮箱配置已保存')">保存</button>
+      </div>
+    `;
+    openModal(html, '编辑组织邮箱配置', false, true);
+    toggleGroupFields();
+  }
+
+  function toggleGroupFields() {
+    const isGroup = document.getElementById('orgRole').value === '集团';
+    ['orgLedger', 'orgCountry'].forEach(id => {
+      const el = document.getElementById(id);
+      el.disabled = isGroup;
+      if (isGroup) el.value = '';
+      el.style.background = isGroup ? '#f9fafb' : '#fff';
+      el.style.color = isGroup ? '#98a2b3' : '#344054';
+    });
+    const note = document.getElementById('groupNote');
+    if (note) note.style.display = isGroup ? 'block' : 'none';
+  }
+
+  /* ---------- 2. 路由规则详细维护弹窗 ---------- */
+  function openRouteModal() {
+    const html = `
+      <div class="form-section">基础规则</div>
+      <div class="form-row-inline">
+        <label>规则编码</label>
+        <input type="text" value="INT-ST-ES-0001" disabled>
+        <select>
+          <option>内部业务通知</option>
+          <option>国内 → 中转</option>
+          <option>中转 → 国外</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>关联场景</label>
+        <select id="routeScene" onchange="syncSceneCode()">
+          <option data-code="SCN-CN-HK-DAILY">SCN-CN-HK-DAILY · 国内→香港出货通知</option>
+          <option data-code="SCN-HK-OV-CTNR">SCN-HK-OV-CTNR · 香港→国外清关通知</option>
+          <option data-code="SCN-WH-STOCKOUT">SCN-WH-STOCKOUT · 缺货删单通知</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>发件组织</label>
+        <select id="routeOrgSelect" onchange="updateRouteEmail()">
+          <option data-email="system@aigostar.com">集团总部 JT-001（集团）</option>
+          <option data-email="hr01@aigostar.com">ALPHA AIGOSTAR SL（西班牙账套）</option>
+          <option data-email="admin02@artelights.com">ARTE LIGHT S.R.L.（意大利账套）</option>
+          <option data-email="admin02_pl@aigostar.com">AIGOSTAR SP.Z O.O.（波兰账套）</option>
+          <option data-email="zoe@aigostar.com">AIGOSTAR SPAIN LIMITED HK</option>
+          <option data-email="cloud@aigoleo.hk">AIGOLEO LIMITED HK</option>
+          <option data-email="san@sanmuhk.com">SANMU EXPRESS LIMITED HK</option>
+          <option data-email="leo@fzagzzx.com">AGZZX OPTOELECTRONICS TECHNOLOGY CO.,LTD</option>
+          <option data-email="alex@fzinfinite.com">FUZHOU INFINITE INFORMATION TECHNOLOGY CO.,LTD.</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>发件邮箱</label>
+        <input type="text" id="routeEmail" value="hr01@aigostar.com" disabled>
+      </div>
+
+      <div class="form-section">收件人配置</div>
+      <div class="form-row">
+        <label>收件人类型</label>
+        <div class="radio-row">
+          <label><input type="radio" name="toType" value="fixed" onchange="toggleRecipientType()"> 固定邮箱</label>
+          <label><input type="radio" name="toType" value="dynamic" checked onchange="toggleRecipientType()"> 动态解析（按单据角色取邮箱）</label>
+        </div>
+      </div>
+
+      <div id="fixedToBox" style="display:none">
+        <div class="form-row">
+          <label>目的组织</label>
+          <select>
+            <option>ARTE LIGHT S.R.L. (IT)</option>
+            <option>EURO PET S.R.L. (IT)</option>
+            <option>AIGOSTAR SARL (FR)</option>
+            <option>IMPERIAL NOBLEZA SL (ES)</option>
+            <option>ALPHA AIGOSTAR SL (ES)</option>
+            <option>AIGOSTAR SP.Z O.O. (PL)</option>
+            <option>Aigostar GmbH (DE)</option>
+            <option>AIGOSTAR INC (US)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>收件人邮箱</label>
+          <input type="text" value="admin02@artelights.com" placeholder="多个邮箱用分号分隔">
+        </div>
+        <div class="form-row">
+          <label>抄送人邮箱</label>
+          <input type="text" placeholder="多个邮箱用分号分隔">
+        </div>
+      </div>
+
+      <div id="dynamicToBox">
+        <div class="cfg-box">
+          <div class="form-row">
+            <label>主收件人角色</label>
+            <select>
+              <option>销售单业务员</option>
+              <option>单据创建人</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>抄送角色</label>
+            <div class="radio-row" style="flex-wrap:wrap">
+              <label><input type="checkbox" checked> 品牌经理</label>
+              <label><input type="checkbox" checked> 单据创建人</label>
+              <label><input type="checkbox"> 商务专员</label>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>未命中兜底</label>
+            <select>
+              <option>转入失败队列，由专人补录后重发</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-full" style="margin-left:0">
+          <label style="text-align:left">邮箱来源优先级（自上而下逐级兜底）</label>
+          <div class="prio-list" id="prioList">
+            <div class="prio-item"><span class="rank">1</span><span>员工档案 · 内部邮箱</span><span class="prio-actions"><button class="prio-btn" onclick="movePrio(this,-1)" title="上移" disabled>▲</button><button class="prio-btn" onclick="movePrio(this,1)" title="下移">▼</button></span></div>
+            <div class="prio-item"><span class="rank">2</span><span>员工档案 · 外部邮箱</span><span class="prio-actions"><button class="prio-btn" onclick="movePrio(this,-1)" title="上移">▲</button><button class="prio-btn" onclick="movePrio(this,1)" title="下移">▼</button></span></div>
+            <div class="prio-item"><span class="rank">3</span><span>OAS【邮箱推送管理 → 收件组】</span><span class="prio-actions"><button class="prio-btn" onclick="movePrio(this,-1)" title="上移">▲</button><button class="prio-btn" onclick="movePrio(this,1)" title="下移">▼</button></span></div>
+            <div class="prio-item"><span class="rank">4</span><span>钉钉组织架构 · 用户邮箱</span><span class="prio-actions"><button class="prio-btn" onclick="movePrio(this,-1)" title="上移">▲</button><button class="prio-btn" onclick="movePrio(this,1)" title="下移" disabled>▼</button></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">触发与模板配置</div>
+      <div class="form-row">
+        <label>触发方式</label>
+        <select id="triggerType" onchange="toggleTriggerMode()">
+          <option value="event">事件驱动（业务事件即时触发）</option>
+          <option value="daily">每日合并（定时 · 无数据不发）</option>
+        </select>
+      </div>
+      <div class="form-row" id="sendTimeRow" style="display:none">
+        <label>发送时间</label>
+        <input type="time" value="01:00">
+      </div>
+      <div id="eventBox">
+        <div class="form-row">
+          <label>触发事件</label>
+          <select>
+            <option>仓库复核完成 · 存在商品删除记录</option>
+            <option>清关资料审批终审通过</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>语言匹配</label>
+        <select>
+          <option>按账套国家标识 + 销售单部门自动匹配</option>
+          <option>固定语言 · 中文</option>
+          <option>固定语言 · Español</option>
+          <option>固定语言 · English</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>关联模板组</label>
+        <select>
+          <option>INT-ST-0003 缺货删单通知（5 个语言版本）</option>
+          <option>CN-HK-0001 国内→香港出货通知（1 个语言版本）</option>
+          <option>HK-XX-0001 香港→国外清关通知（1 个语言版本）</option>
+        </select>
+      </div>
+
+      <div class="form-section">状态与备注</div>
+      <div class="form-row">
+        <label>状态</label>
+        <select>
+          <option>启用</option>
+          <option>停用</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>备注</label>
+        <textarea rows="2" placeholder="规则说明"></textarea>
+      </div>
+
+      <div style="text-align:right;margin-top:20px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" onclick="closeModal()">取消</button>
+        <button class="btn btn-danger" style="margin-right:auto">删除规则</button>
+        <button class="btn" onclick="toast('已发送测试邮件至规则配置人')">发送测试</button>
+        <button class="btn btn-primary" onclick="closeModal();toast('路由规则已保存')">保存</button>
+      </div>
+    `;
+    openModal(html, '编辑路由规则', false, true);
+  }
+
+  function toggleRecipientType() {
+    const val = document.querySelector('input[name="toType"]:checked').value;
+    document.getElementById('fixedToBox').style.display = val === 'fixed' ? 'block' : 'none';
+    document.getElementById('dynamicToBox').style.display = val === 'dynamic' ? 'block' : 'none';
+  }
+
+  function toggleTriggerMode() {
+    const val = document.getElementById('triggerType').value;
+    document.getElementById('sendTimeRow').style.display = val === 'daily' ? 'grid' : 'none';
+    document.getElementById('eventBox').style.display = val === 'daily' ? 'none' : 'block';
+  }
+
+  function syncSceneCode() {
+    const sel = document.getElementById('routeScene');
+    toast('已关联场景 ' + sel.options[sel.selectedIndex].dataset.code);
+  }
+
+  function updateRouteEmail() {
+    const sel = document.getElementById('routeOrgSelect');
+    const email = sel.options[sel.selectedIndex].dataset.email;
+    document.getElementById('routeEmail').value = email;
+  }
+
+  /* ---------- 3. 新建模板弹窗 ---------- */
+  function openNewTplModal() {
+    const html = `
+      <div class="form-section">基础信息</div>
+      <div class="form-row">
+        <label>发件国家</label>
+        <select id="newTplFrom" onchange="genTplCode()">
+          <option value="CN">CN</option>
+          <option value="HK">HK</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>收件国家</label>
+        <select id="newTplTo" onchange="genTplCode()">
+          <option value="HK">HK</option>
+          <option value="XX">XX（通用）</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>模板编码</label>
+        <input type="text" id="newTplCode" value="CN-HK-0003" disabled>
+      </div>
+      <div class="form-row">
+        <label>模板组名称</label>
+        <input type="text" placeholder="请输入模板组名称">
+      </div>
+      <div class="form-row">
+        <label>适用场景</label>
+        <select>
+          <option>缺货删单通知</option>
+          <option>每日合并推送</option>
+          <option>货柜即时推送</option>
+          <option>其他内部业务通知</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>语言版本</label>
+        <div class="radio-row" style="flex-wrap:wrap">
+          <label><input type="checkbox" checked> 中文</label>
+          <label><input type="checkbox" checked> Español</label>
+          <label><input type="checkbox" checked> Italiano</label>
+          <label><input type="checkbox" checked> Polski</label>
+          <label><input type="checkbox" checked> English</label>
+        </div>
+      </div>
+
+      <div class="form-section">邮件主题</div>
+      <div class="form-row">
+        <label>邮件主题</label>
+        <input type="text" placeholder="请输入邮件主题，支持变量">
+      </div>
+
+      <div class="form-section">邮件正文</div>
+      <div class="form-toolbar">
+        <button class="btn btn-sm">加粗</button>
+        <button class="btn btn-sm">插入变量</button>
+        <button class="btn btn-sm">预览效果</button>
+      </div>
+      <div class="editor" contenteditable="true">
+        <p>请在此输入邮件正文...</p>
+      </div>
+
+      <div style="text-align:right;margin-top:20px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" onclick="closeModal();toast('模板组已创建')">创建模板组</button>
+      </div>
+    `;
+    openModal(html, '新建模板组', false, true);
+  }
+
+  function genTplCode() {
+    const from = document.getElementById('newTplFrom').value;
+    const to = document.getElementById('newTplTo').value;
+    document.getElementById('newTplCode').value = from + '-' + to + '-0003';
+  }
+
+  /* ---------- 4. 邮件模板详细维护弹窗 ---------- */
+  function openTplModal(type) {
+    let tplName, subject, body, attachDesc, code;
+    if(type === 'cn') {
+      code = 'CN-HK-0001';
+      tplName = '国内→香港出货通知（中文）';
+      subject = '出货通知';
+      body = `
+        <p>尊敬的客户：</p>
+        <p>感谢您长期以来对我司的信任与支持！</p>
+        <p>根据贵司的出货需求，附件为近期的出货清单及明细，具体内容详见附件，敬请查收核对。</p>
+        <p>如对清单内容有任何疑问或需进一步调整，欢迎随时与我们联系。</p>
+        <p>期待与贵司继续保持紧密合作！</p>
+        <p>顺颂商祺</p>
+      `;
+      attachDesc = '导出账套商品销售明细（含单据号、条码、数量、单价等字段）';
+    } else {
+      code = 'HK-XX-0001';
+      tplName = '香港→国外清关通知（英文）';
+      subject = 'Notification of Container Shipment';
+      body = `
+        <p>Dear,</p>
+        <p>Thank you for your continued trust and support.</p>
+        <p>Per your shipment request, we have prepared the detailed packing list and the corresponding invoice for this container. Please kindly find the attached documents for your review and verification.</p>
+        <p>Should you have any questions regarding the list or require any further adjustments, please feel free to reach out to us.</p>
+        <p>We look forward to our continued close cooperation.</p>
+        <p>&nbsp;</p>
+        <p>Best regards,</p>
+      `;
+      attachDesc = '审批通过的清关资料文件（含系统溢价）';
+    }
+
+    const html = `
+      <div class="form-section">基础信息</div>
+      <div class="form-row-inline">
+        <label>模板编码</label>
+        <input type="text" value="${code}" disabled>
+        <select disabled>
+          <option>${type === 'cn' ? '每日合并推送' : '货柜即时推送'}</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>模板名称</label>
+        <input type="text" value="${tplName}">
+      </div>
+
+      <div class="form-section">邮件主题配置</div>
+      <div class="form-row">
+        <label>邮件主题</label>
+        <input type="text" value="${subject}">
+      </div>
+      <div style="margin:-6px 0 14px 120px">
+        <div class="var-tags">
+          <span class="var-tag">{{发件公司}}</span>
+          <span class="var-tag">{{日期}}</span>
+          <span class="var-tag">{{货柜号}}</span>
+        </div>
+      </div>
+
+      <div class="form-section">邮件正文配置</div>
+      <div class="form-toolbar">
+        <button class="btn btn-sm">加粗</button>
+        <button class="btn btn-sm">插入变量</button>
+        <button class="btn btn-sm">预览效果</button>
+      </div>
+      <div class="editor">
+        ${body}
+      </div>
+
+      <div class="form-section">附件配置</div>
+      <div class="form-row">
+        <label>附件来源</label>
+        <select>
+          <option>${attachDesc}</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>附件命名规则</label>
+        <input type="text" value="${type === 'cn' ? '{{公司缩写}}_{{日期}}_销售明细.xlsx' : '{{清关单号}}_{{货柜号}}_清关资料.pdf'}">
+      </div>
+
+      <div style="text-align:right;margin-top:20px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" onclick="closeModal()">取消</button>
+        <button class="btn" onclick="toast('已恢复默认模板')">恢复默认</button>
+        <button class="btn btn-primary" onclick="closeModal();toast('邮件模板已保存')">保存模板</button>
+      </div>
+    `;
+    openModal(html, '编辑邮件模板', false, true);
+  }
+
+  /* ---------- 每日合并邮件预览（中文模板） ---------- */
+  function openDailyPreview() {
+    const html = `
+      <dl class="mail-meta">
+        <dt>发件人</dt><dd>AGZZX OPTOELECTRONICS &lt;leo@fzagzzx.com&gt;</dd>
+        <dt>收件人</dt><dd>zoe@aigostar.com</dd>
+        <dt>抄送</dt><dd>finance@fzagzzx.com</dd>
+      </dl>
+      <div class="mail-subject">出货通知</div>
+      <div class="attachment">
+        <span class="icon">XLS</span>
+        <div>
+          <div style="font-weight:600">AGZZX_20261026_销售明细.xlsx</div>
+          <div style="font-size:11.5px;color:#667085">导出账套商品销售明细，含单据号、条码、数量、单价</div>
+        </div>
+      </div>
+      <div class="mail-body">
+        <p>尊敬的客户：</p>
+        <p>感谢您长期以来对我司的信任与支持！</p>
+        <p>根据贵司的出货需求，附件为近期的出货清单及明细，具体内容详见附件，敬请查收核对。</p>
+        <p>如对清单内容有任何疑问或需进一步调整，欢迎随时与我们联系。</p>
+        <p>期待与贵司继续保持紧密合作！</p>
+        <p>顺颂商祺</p>
+      </div>
+    `;
+    openModal(html, '邮件预览', true);
+  }
+
+  /* ---------- 货柜邮件预览（英文模板） ---------- */
+  function openContainerPreview(container, country, company, to, docNo) {
+    const html = `
+      <dl class="mail-meta">
+        <dt>From</dt><dd>AIGOSTAR SPAIN LIMITED HK &lt;zoe@aigostar.com&gt;</dd>
+        <dt>To</dt><dd>${company} &lt;${to}&gt;</dd>
+        <dt>Country</dt><dd>${country}</dd>
+        <dt>CC</dt><dd>financial@artelights.com</dd>
+      </dl>
+      <div class="mail-subject">Notification of Container Shipment</div>
+      <div class="attachment">
+        <span class="icon">PDF</span>
+        <div>
+          <div style="font-weight:600">${docNo}_${container}_清关资料.pdf</div>
+          <div style="font-size:11.5px;color:#667085">清关资料审批通过附件，含系统溢价明细</div>
+        </div>
+      </div>
+      <div class="mail-body">
+        <p>Dear,</p>
+        <p>Thank you for your continued trust and support.</p>
+        <p>Per your shipment request, we have prepared the detailed packing list and the corresponding invoice for this container. Please kindly find the attached documents for your review and verification.</p>
+        <p>Should you have any questions regarding the list or require any further adjustments, please feel free to reach out to us.</p>
+        <p>We look forward to our continued close cooperation.</p>
+        <p>&nbsp;</p>
+        <p>Best regards,</p>
+      </div>
+    `;
+    openModal(html, '清关邮件预览', true);
+  }
+
+  /* ---------- 日志详情 ---------- */
+  function openLogDetail() {
+    const html = `
+      <dl class="mail-meta">
+        <dt>发送时间</dt><dd>2026-10-26 11:15:08</dd>
+        <dt>场景</dt><dd><span class="badge blue">货柜即时</span></dd>
+        <dt>发件组织</dt><dd>AIGOLEO LIMITED HK</dd>
+        <dt>发件邮箱</dt><dd class="mono">cloud@aigoleo.hk</dd>
+        <dt>收件人</dt><dd class="mono">Aigostarfr@aigostar.com</dd>
+        <dt>抄送</dt><dd>luna@aigostar.com</dd>
+        <dt>关联单据</dt><dd class="mono">清关资料单 AASCGHG202602250002 / 货柜 TCLU7654321</dd>
+        <dt>幂等键</dt><dd class="mono">TCLU7654321 / AASCGHG202602250002</dd>
+        <dt>发送状态</dt><dd><span class="badge green">发送成功</span></dd>
+        <dt>重试次数</dt><dd>0 次</dd>
+      </dl>
+      <div class="mail-subject">Notification of Container Shipment</div>
+      <div class="attachment">
+        <span class="icon">PDF</span>
+        <div>
+          <div style="font-weight:600">AASCGHG202602250002_TCLU7654321_清关资料.pdf</div>
+          <div style="font-size:11.5px;color:#667085">清关资料审批通过附件，含系统溢价明细</div>
+        </div>
+      </div>
+      <div class="mail-body">
+        <p>Dear,</p>
+        <p>Thank you for your continued trust and support.</p>
+        <p>Per your shipment request, we have prepared the detailed packing list and the corresponding invoice for this container. Please kindly find the attached documents for your review and verification.</p>
+        <p>Best regards,</p>
+      </div>
+    `;
+    openModal(html, '推送日志详情', true);
+  }
+
+  /* ---------- 4.6 缺货删单：推送日志详情（与邮件模板一致） ---------- */
+  function openStockLogDetail(order, lang, status) {
+    const L = STOCK_MAIL[lang];
+    const O = STOCK_ORDERS[order];
+    const P = STOCK_PARTY[O.acc];
+    const person = lang === 'cn' ? O.nameCn : O.nameEn;
+    const M = { org:P.org, from:P.from, to:person + ' &lt;' + O.mail + '&gt;', retry:O.retry };
+    const ok = status === '成功';
+    const stCls = ok ? 'green' : (status === '失败' ? 'red' : 'amber');
+    const stText = ok ? '发送成功' : (status === '失败' ? '发送失败' : '待推送（未发送）');
+    const subject = L.subject.split('GXSD202612210001').join(order).split('IMPORTADORA LEVANTE S.L.').join(O.cust);
+    const html = `
+      <dl class="mail-meta">
+        <dt>发送时间</dt><dd>${O.dtime}:11</dd>
+        <dt>场景</dt><dd><span class="badge orange">缺货删单</span></dd>
+        <dt>发件组织</dt><dd>${M.org}</dd>
+        <dt>发件邮箱</dt><dd class="mono">${M.from}</dd>
+        <dt>收件人</dt><dd class="mono">${M.to}</dd>
+        <dt>抄送</dt><dd>品牌经理 ${P.brand}；单据创建人 sales.admin@aigostar.com</dd>
+        <dt>关联销售单</dt><dd class="mono">${order} / 客户 ${O.cust}</dd>
+        <dt>发货仓库</dt><dd>${(WH_I18N[O.wh] && WH_I18N[O.wh][lang]) || O.wh}</dd>
+        <dt>幂等键</dt><dd class="mono">${order}</dd>
+        <dt>语言版本</dt><dd>${L.label}（按账套国家标识 + 销售单部门「${O.dept}」匹配）</dd>
+        <dt>发送状态</dt><dd><span class="badge ${stCls}">${stText}</span></dd>
+        <dt>重试次数</dt><dd>${M.retry}</dd>
+      </dl>
+      <div class="mail-subject">${subject}</div>
+      <div class="attachment">
+        <span class="icon">XLS</span>
+        <div>
+          <div style="font-weight:600">${order}_缺货删单明细_20261221.xlsx</div>
+          <div style="font-size:11.5px;color:#667085">销售单退回商品查询完整明细（${O.items.length} 行，含订单数量 / 删除数量 / 删除金额）</div>
+        </div>
+      </div>
+      <div class="mail-body">${buildStockBody(lang, order)}</div>
+      <div class="cfg-note" style="margin-top:12px">以上正文取自「缺货删单」场景的模板组 ${L.label} 版本，与业务员实际收到的邮件内容完全一致。</div>
+    `;
+    openModal(html, '推送日志详情 · 缺货删单', true);
+  }
+
+  /* ---------- 5. 缺货删单：多语言邮件预览 ---------- */
+  const STOCK_CODES = ['8435123456789','8435123456796','8435123456802'];
+  const STOCK_QTY = ['24','36','12'];
+  const STOCK_DEL = ['6','9','3'];
+  const STOCK_AMT = ['€72.60','€68.40','€45.40'];
+  const STOCK_ITEMS_CN = ['LED吸顶灯 24W 冷白','LED筒灯 7W 暖白','LED灯带 5M 3000K'];
+  const STOCK_ITEMS_EN = ['LED Ceiling Light 24W','LED Downlight 7W','LED Strip 5m 3000K'];
+
+  const STOCK_MAIL = {
+    cn: {
+      label:'中文',
+      subject:'【缺货删单通知】订单 GXSD202612210001 - 客户 IMPORTADORA LEVANTE S.L. - 2026-12-21',
+      greet:'您好！张伟：',
+      intro:'您负责的以下销售订单在仓库备货时发现部分商品缺货，仓库已对缺货商品进行删除处理，特此通知！',
+      s1:'1、订单基本信息',
+      f:{order:'销售单号',cust:'客户名称',code:'客户编码',date:'订单日期',wh:'发货仓库',dtime:'删单时间',op:'操作人'},
+      s2:'2、缺货删除明细',
+      th:['序号','商品条码','商品名称','订单数量','删除数量','删除金额'],
+      total:'合计删除商品：3 个，共 €186.40',
+      s3:'3、缺货删除明细的完整清单请查阅附件。',
+      note:'本邮件由系统自动发送，请勿直接回复！如有疑问，请联系对应的商务专员！',
+      wh:'ILLESCAS I001',
+      attach:'销售单退回商品查询完整明细（Excel）'
+    },
+    es: {
+      label:'Español',
+      subject:'【Aviso de eliminación por falta de stock】Pedido GXSD202612210001 - Cliente IMPORTADORA LEVANTE S.L. - 2026-12-21',
+      greet:'Estimado/a Zhang Wei:',
+      intro:'Le informamos de que en el siguiente pedido de venta se han eliminado algunos artículos por falta de stock durante la preparación en almacén.',
+      s1:'1. Datos básicos del pedido',
+      f:{order:'Nº de pedido',cust:'Cliente',code:'Código de cliente',date:'Fecha del pedido',wh:'Almacén de envío',dtime:'Fecha de eliminación',op:'Operario'},
+      s2:'2. Detalle de artículos eliminados',
+      th:['N.º','Código de barras','Artículo','Cant. pedida','Cant. eliminada','Importe eliminado'],
+      total:'Total artículos eliminados: 3, importe total: €186.40',
+      s3:'3. Consulte el archivo adjunto para ver el listado completo de artículos eliminados.',
+      note:'Este correo se envía automáticamente. No responda directamente. Si tiene alguna duda, contacte con su comercial.',
+      wh:'Almacén de Madrid MAD-01',
+      attach:'Detalle completo de artículos eliminados (Excel)'
+    },
+    it: {
+      label:'Italiano',
+      subject:'【Avviso di cancellazione per mancanza di magazzino】Ordine GXSD202612210001 - Cliente IMPORTADORA LEVANTE S.L. - 2026-12-21',
+      greet:'Gentile Zhang Wei,',
+      intro:'La informiamo che nel seguente ordine di vendita sono stati eliminati alcuni articoli per mancanza di disponibilità in magazzino durante la preparazione.',
+      s1:'1. Dati base dell ordine',
+      f:{order:'Numero ordine',cust:'Cliente',code:'Codice cliente',date:'Data ordine',wh:'Magazzino di spedizione',dtime:'Data cancellazione',op:'Operatore'},
+      s2:'2. Dettaglio articoli cancellati',
+      th:['N.','Codice a barre','Articolo','Q.tà ordinata','Q.tà cancellata','Importo cancellato'],
+      total:'Totale articoli cancellati: 3, importo totale: €186.40',
+      s3:'3. Consultare l allegato per l elenco completo degli articoli cancellati.',
+      note:'Questa mail è inviata automaticamente. Non rispondere direttamente. Per domande contatti il proprio commerciale.',
+      wh:'Magazzino di Madrid MAD-01',
+      attach:'Dettaglio completo degli articoli cancellati (Excel)'
+    },
+    pl: {
+      label:'Polski',
+      subject:'【Powiadomienie o usunięciu z powodu braku towaru】Zamówienie GXSD202612210001 - Klient IMPORTADORA LEVANTE S.L. - 2026-12-21',
+      greet:'Szanowny Panie Zhang Wei,',
+      intro:'Informujemy, że w poniższym zamówieniu usunięto niektóre artykuły z powodu braku towaru podczas kompletacji.',
+      s1:'1. Podstawowe informacje o zamówieniu',
+      f:{order:'Nr zamówienia',cust:'Klient',code:'Kod klienta',date:'Data zamówienia',wh:'Magazyn wysyłkowy',dtime:'Data usunięcia',op:'Operator'},
+      s2:'2. Szczegóły usuniętych artykułów',
+      th:['Lp.','Kod kreskowy','Artykuł','Ilość zam.','Ilość usun.','Wartość usun.'],
+      total:'Łącznie usunięto: 3 pozycji, wartość: €186.40',
+      s3:'3. Pełna lista usuniętych artykułów znajduje się w załączniku.',
+      note:'Wiadomość wysłana automatycznie. Prosimy nie odpowiadać. W razie pytań prosimy o kontakt z handlowcem.',
+      wh:'Magazyn Madryt MAD-01',
+      attach:'Szczegółowy wykaz usuniętych artykułów (Excel)'
+    },
+    en: {
+      label:'English',
+      subject:'【Stock Out Deletion Notice】Order GXSD202612210001 - Customer IMPORTADORA LEVANTE S.L. - 2026-12-21',
+      greet:'Dear Zhang Wei,',
+      intro:'Please be informed that some items in the following sales order were removed due to stock shortage during warehouse picking.',
+      s1:'1. Order Basic Information',
+      f:{order:'Order No.',cust:'Customer',code:'Customer Code',date:'Order Date',wh:'Shipping Warehouse',dtime:'Deletion Time',op:'Operator'},
+      s2:'2. Deleted Items Details',
+      th:['No.','Barcode','Item','Ordered Qty','Deleted Qty','Deleted Amount'],
+      total:'Total deleted: 3 items, amount: €186.40',
+      s3:'3. Please refer to the attachment for the complete list of deleted items.',
+      note:'This email is sent automatically. Please do not reply directly. For questions, contact your sales specialist.',
+      wh:'Madrid DC MAD-01',
+      attach:'Complete deleted items list (Excel)'
+    }
+  };
+
+  const STOCK_PARTY = {
+    ES: { org:'ALPHA AIGOSTAR SL', from:'hr01@aigostar.com', brand:'brand.es@aigostar.com' },
+    IT: { org:'ARTE LIGHT S.R.L.', from:'admin02@artelights.com', brand:'brand.it@aigostar.com' },
+    PL: { org:'AIGOSTAR SP.Z O.O.', from:'admin02_pl@aigostar.com', brand:'brand.pl@aigostar.com' }
+  };
+
+  const STOCK_ORDERS = {
+    'GXSD202612210001': { acc:'ES', cust:'IMPORTADORA LEVANTE S.L.', nameCn:'张伟', nameEn:'Zhang Wei', mail:'zhang.wei@aigostar.com', dept:'西班牙一部', merge:'2 次删单记录', code:'ES-C-10428', date:'2026-12-21', wh:'ILLESCAS I001', dtime:'2026-12-21 11:42', op:'Carlos Ruiz', total:'€186.40', retry:'0 次',
+      items: STOCK_CODES.map((c, i) => ({ code:c, cn:STOCK_ITEMS_CN[i], en:STOCK_ITEMS_EN[i], qty:STOCK_QTY[i], del:STOCK_DEL[i], amt:STOCK_AMT[i] })) },
+    'GXSD202612210002': { acc:'ES', cust:'DISTRIBUCIONES SOLER S.L.', nameCn:'Laura Gómez', nameEn:'Laura Gómez', mail:'laura.gomez@aigostar.com', dept:'西班牙二部', merge:'1 次删单记录', code:'ES-C-10169', date:'2026-12-21', wh:'ILLESCAS I001', dtime:'2026-12-21 12:18', op:'Javier Moreno', total:'€342.80', retry:'—',
+      items: [ {code:'8435123456789',cn:'LED吸顶灯 24W 冷白',en:'LED Ceiling Light 24W',qty:'40',del:'3',amt:'€250.20'},
+               {code:'8435123456802',cn:'LED灯带 5M 3000K',en:'LED Strip 5m 3000K',qty:'18',del:'2',amt:'€92.60'} ] },
+    'GXSD202612210003': { acc:'ES', cust:'NUEVA CASA S.L.', nameCn:'Emma de Vries', nameEn:'Emma de Vries', mail:'emma.devries@aigostar.com', dept:'荷兰部', merge:'1 次删单记录', code:'ES-C-10377', date:'2026-12-21', wh:'ILLESCAS I001', dtime:'2026-12-21 14:02', op:'Carlos Ruiz', total:'€214.60', retry:'3 次（550 收件人不存在）',
+      items: [ {code:'8435123456796',cn:'LED筒灯 7W 暖白',en:'LED Downlight 7W',qty:'15',del:'2',amt:'€184.60'},
+               {code:'8435123456802',cn:'LED灯带 5M 3000K',en:'LED Strip 5m 3000K',qty:'9',del:'1',amt:'€30.00'} ] },
+    'GXSD202612210004': { acc:'IT', cust:'ARTE LIGHT S.R.L.', nameCn:'李娜', nameEn:'Li Na', mail:'li.na@aigostar.com', dept:'意大利一部', merge:'1 次删单记录', code:'IT-C-20744', date:'2026-12-21', wh:'四号仓 0001', dtime:'2026-12-21 10:05', op:'Giulia Bianchi', total:'€98.60', retry:'0 次',
+      items: [ {code:'8435123456796',cn:'LED筒灯 7W 暖白',en:'LED Downlight 7W',qty:'12',del:'2',amt:'€98.60'} ] },
+    'GXSD202612210005': { acc:'IT', cust:'EURO PET S.R.L.', nameCn:'Marco Rossi', nameEn:'Marco Rossi', mail:'marco.rossi@artelights.com', dept:'意大利二部', merge:'3 次删单记录', code:'IT-C-20871', date:'2026-12-21', wh:'五号仓 0002', dtime:'2026-12-21 13:26', op:'Giulia Bianchi', total:'€451.20', retry:'—',
+      items: [ {code:'8435123456789',cn:'LED吸顶灯 24W 冷白',en:'LED Ceiling Light 24W',qty:'18',del:'4',amt:'€281.60'},
+               {code:'8435123456796',cn:'LED筒灯 7W 暖白',en:'LED Downlight 7W',qty:'12',del:'2',amt:'€169.60'} ] },
+    'GXSD202612210006': { acc:'IT', cust:'ARTE LIGHT S.R.L.', nameCn:'陈晨', nameEn:'Chen Chen', mail:'chen.chen@aigostar.com', dept:'IT001 部', merge:'1 次删单记录', code:'IT-C-20698', date:'2026-12-21', wh:'四号仓 0001', dtime:'2026-12-21 09:12', op:'Giulia Bianchi', total:'€167.30', retry:'0 次',
+      items: [ {code:'8435123456796',cn:'LED筒灯 7W 暖白',en:'LED Downlight 7W',qty:'15',del:'2',amt:'€124.80'},
+               {code:'8435123456802',cn:'LED灯带 5M 3000K',en:'LED Strip 5m 3000K',qty:'6',del:'1',amt:'€42.50'} ] },
+    'GXSD202612210007': { acc:'PL', cust:'AIGOSTAR SP.Z O.O.', nameCn:'Anna Kowalska', nameEn:'Anna Kowalska', mail:'anna.kowalska@aigostar.com', dept:'波兰二部', merge:'1 次删单记录', code:'PL-C-30114', date:'2026-12-21', wh:'公司仓库 PL01', dtime:'2026-12-21 09:33', op:'Piotr Nowak', total:'€276.50', retry:'0 次',
+      items: [ {code:'8435123456796',cn:'LED筒灯 7W 暖白',en:'LED Downlight 7W',qty:'20',del:'3',amt:'€246.30'},
+               {code:'8435123456802',cn:'LED灯带 5M 3000K',en:'LED Strip 5m 3000K',qty:'8',del:'1',amt:'€30.20'} ] },
+    'GXSD202612210008': { acc:'PL', cust:'DOM HANDLOWY LIMA SP.Z O.O.', nameCn:'王强', nameEn:'Wang Qiang', mail:'wang.qiang@aigostar.com', dept:'波兰一部', merge:'1 次删单记录', code:'PL-C-30027', date:'2026-12-21', wh:'公司仓库 PL01', dtime:'2026-12-21 08:58', op:'Piotr Nowak', total:'€132.00', retry:'0 次',
+      items: [ {code:'8435123456789',cn:'LED吸顶灯 24W 冷白',en:'LED Ceiling Light 24W',qty:'10',del:'2',amt:'€132.00'} ] }
+  };
+
+  const WH_I18N = {
+    'ILLESCAS I001': { cn:'ILLESCAS I001', es:'Almacén ILLESCAS I001', it:'Magazzino ILLESCAS I001', pl:'Magazyn ILLESCAS I001', en:'ILLESCAS DC I001' },
+    '四号仓 0001': { cn:'四号仓 0001', es:'Almacén n.º 4 · 0001', it:'Magazzino n.4 · 0001', pl:'Magazyn nr 4 · 0001', en:'Warehouse No.4 · 0001' },
+    '五号仓 0002': { cn:'五号仓 0002', es:'Almacén n.º 5 · 0002', it:'Magazzino n.5 · 0002', pl:'Magazyn nr 5 · 0002', en:'Warehouse No.5 · 0002' },
+    '公司仓库 PL01': { cn:'公司仓库 PL01', es:'Almacén corporativo PL01', it:'Magazzino aziendale PL01', pl:'Magazyn firmowy PL01', en:'Company Warehouse PL01' }
+  };
+
+  const STOCK_TOTAL_TPL = {
+    cn: (n, a) => '合计删除商品：' + n + ' 个，共 ' + a,
+    es: (n, a) => 'Total artículos eliminados: ' + n + ', importe total: ' + a,
+    it: (n, a) => 'Totale articoli cancellati: ' + n + ', importo totale: ' + a,
+    pl: (n, a) => 'Łącznie usunięto: ' + n + ' pozycji, wartość: ' + a,
+    en: (n, a) => 'Total deleted: ' + n + ' items, amount: ' + a
+  };
+
+  function buildStockBody(lang, orderCode) {
+    const L = STOCK_MAIL[lang];
+    const O = STOCK_ORDERS[orderCode] || STOCK_ORDERS['GXSD202612210001'];
+    const rows = O.items.map((it, i) =>
+      '<tr><td>' + (i + 1) + '</td><td class="mono">' + it.code + '</td><td>' + (lang === 'cn' ? it.cn : it.en) +
+      '</td><td>' + it.qty + '</td><td>' + it.del + '</td><td>' + it.amt + '</td></tr>'
+    ).join('');
+    const head = L.th.map(t => '<th>' + t + '</th>').join('');
+    const greet = L.greet.replace('张伟', O.nameCn || '张伟').replace('Zhang Wei', O.nameEn || 'Zhang Wei');
+    return `
+      <p>${greet}</p>
+      <p>${L.intro}</p>
+      <h5>${L.s1}</h5>
+      <dl class="info-grid">
+        <dt>${L.f.order}</dt><dd class="mono">${orderCode || 'GXSD202612210001'}</dd>
+        <dt>${L.f.cust}</dt><dd>${O.cust}</dd>
+        <dt>${L.f.code}</dt><dd class="mono">${O.code}</dd>
+        <dt>${L.f.date}</dt><dd>${O.date}</dd>
+        <dt>${L.f.wh}</dt><dd>${(WH_I18N[O.wh] && WH_I18N[O.wh][lang]) || O.wh}</dd>
+        <dt>${L.f.dtime}</dt><dd>${O.dtime}</dd>
+        <dt>${L.f.op}</dt><dd>${O.op}</dd>
+      </dl>
+      <h5>${L.s2}</h5>
+      <table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+      <div class="total-line">${STOCK_TOTAL_TPL[lang](O.items.length, O.total)}</div>
+      <p style="margin-top:14px"><b>${L.s3}</b></p>
+      <p>${L.note}</p>
+    `;
+  }
+
+  function openStockPreview(orderCode, lang) {
+    const code = orderCode || 'GXSD202612210001';
+    const O = STOCK_ORDERS[code];
+    const P = STOCK_PARTY[O.acc];
+    const L = STOCK_MAIL[lang];
+    const person = lang === 'cn' ? O.nameCn : O.nameEn;
+    const chips = Object.keys(STOCK_MAIL).map(k =>
+      '<div class="lang-chip ' + (k === lang ? 'active' : '') + '" onclick="openStockPreview(\'' + code + '\',\'' + k + '\')">' + STOCK_MAIL[k].label + '</div>'
+    ).join('');
+    const subject = L.subject.split('GXSD202612210001').join(code).split('IMPORTADORA LEVANTE S.L.').join(O.cust);
+    const html = `
+      <div class="lang-chips">${chips}</div>
+      <dl class="mail-meta">
+        <dt>销售单号</dt><dd class="mono">${code}</dd>
+        <dt>发件人</dt><dd>${P.org} &lt;${P.from}&gt;</dd>
+        <dt>收件人</dt><dd>${person} &lt;${O.mail}&gt;</dd>
+        <dt>抄送</dt><dd>品牌经理 ${P.brand}；单据创建人 sales.admin@aigostar.com</dd>
+        <dt>发货仓库</dt><dd>${(WH_I18N[O.wh] && WH_I18N[O.wh][lang]) || O.wh}</dd>
+        <dt>语言版本</dt><dd>${L.label}（按账套国家标识 + 销售单部门「${O.dept}」匹配）</dd>
+      </dl>
+      <div class="mail-subject">${subject}</div>
+      <div class="attachment">
+        <span class="icon">XLS</span>
+        <div>
+          <div style="font-weight:600">${code}_缺货删单明细_20261221.xlsx</div>
+          <div style="font-size:11.5px;color:#667085">${L.attach}</div>
+        </div>
+      </div>
+      <div class="mail-body">${buildStockBody(lang, code)}</div>
+    `;
+    openModal(html, '缺货删单邮件预览', true);
+  }
+
+  /* ---------- 6. 缺货删单：模板组维护（多语言） ---------- */
+  function openStockTplModal(lang) {
+    const L = STOCK_MAIL[lang];
+    const chips = Object.keys(STOCK_MAIL).map(k =>
+      '<div class="lang-chip ' + (k === lang ? 'active' : '') + '" onclick="openStockTplModal(\'' + k + '\')">' + STOCK_MAIL[k].label + '</div>'
+    ).join('');
+    const html = `
+      <div class="form-section">基础信息</div>
+      <div class="form-row-inline">
+        <label>模板组编码</label>
+        <input type="text" value="INT-ST-0003" disabled>
+        <select disabled>
+          <option>内部业务通知 · 缺货删单</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>模板组名称</label>
+        <input type="text" value="缺货删单通知">
+      </div>
+      <div class="form-row">
+        <label>语言版本</label>
+        <div class="lang-chips" style="margin-bottom:0">${chips}</div>
+      </div>
+
+      <div class="form-section">邮件主题配置</div>
+      <div class="form-row">
+        <label>邮件主题</label>
+        <input type="text" value="${L.subject}">
+      </div>
+      <div style="margin:-6px 0 14px 120px">
+        <div class="var-tags">
+          <span class="var-tag">{{销售单号}}</span>
+          <span class="var-tag">{{客户名称}}</span>
+          <span class="var-tag">{{删单日期}}</span>
+          <span class="var-tag">{{业务员姓名}}</span>
+        </div>
+      </div>
+
+      <div class="form-section">邮件正文配置</div>
+      <div class="form-toolbar">
+        <button class="btn btn-sm">加粗</button>
+        <button class="btn btn-sm">插入变量</button>
+        <button class="btn btn-sm">插入明细表格</button>
+        <button class="btn btn-sm">预览效果</button>
+      </div>
+      <div class="editor" style="min-height:260px">${buildStockBody(lang)}</div>
+      <div style="margin:10px 0 0 0">
+        <div class="var-tags">
+          <span class="var-tag">{{订单数量}}</span>
+          <span class="var-tag">{{删除数量}}</span>
+          <span class="var-tag">{{删除金额}}</span>
+          <span class="var-tag">{{合计数量}}</span>
+          <span class="var-tag">{{合计金额}}</span>
+        </div>
+      </div>
+
+      <div class="form-section">附件配置</div>
+      <div class="form-row">
+        <label>附件来源</label>
+        <select>
+          <option>报表导出 · 销售单退回商品查询明细</option>
+          <option>SQL 查询生成 · 自定义字段映射</option>
+          <option>业务单据附件抓取</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>附件命名规则</label>
+        <input type="text" value="{{销售单号}}_缺货删单明细_{{删单日期}}.xlsx">
+      </div>
+
+      <div style="text-align:right;margin-top:20px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" onclick="closeModal()">取消</button>
+        <button class="btn" onclick="openStockPreview('GXSD202612210001','${lang}')">预览该语言</button>
+        <button class="btn btn-primary" onclick="closeModal();toast('模板组已保存')">保存模板组</button>
+      </div>
+    `;
+    openModal(html, '编辑模板组 · 缺货删单通知', false, true);
+  }
+
+  /* ---------- 行内操作 ---------- */
+  function pushDaily(btn) {
+    const row = btn.closest('tr');
+    row.querySelector('td:nth-child(8)').innerHTML = '<span class="badge green">已推送</span>';
+    btn.parentElement.innerHTML = '<button class="btn btn-sm btn-ghost" onclick="openDailyPreview()">查看邮件</button>';
+    toast('批次已推送');
+  }
+
+  function retryPush(btn) {
+    const row = btn.closest('tr');
+    row.querySelector('td:nth-child(7)').innerHTML = '<span class="badge green">已发送</span>';
+    btn.parentElement.innerHTML = '<button class="btn btn-sm btn-ghost">查看邮件</button>';
+    toast('已重新推送成功');
+  }
+
+  function retryFail() {
+    closeModal();
+    toast('已使用新收件人地址重试推送');
+    goToFail();
+  }
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
