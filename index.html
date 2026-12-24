@@ -403,6 +403,19 @@
   .lc-adv summary::before{content:"▸ ";color:#98a2b3}
   .lc-adv[open] summary::before{content:"▾ "}
   .lc-adv .inner{padding:0 11px 11px}
+  .lc-select{width:100%;height:32px;border:1px solid var(--border);border-radius:7px;padding:0 9px;font-size:12.5px;color:#344054;background:#fff;outline:none;font-family:inherit}
+  .lc-select:focus{border-color:#b2ccff;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+  .rl-list{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff;margin-bottom:8px}
+  .rl-row{display:flex;align-items:center;gap:10px;padding:8px 11px;font-size:12.5px;border-bottom:1px solid #f2f4f7}
+  .rl-row:last-child{border-bottom:none}
+  .rl-name{flex:1;color:#344054;font-weight:500}
+  .rl-name .cd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;color:#98a2b3;margin-left:7px;font-weight:400}
+  .rl-fn{font-size:11px;color:#98a2b3;white-space:nowrap}
+  .rl-act{white-space:nowrap;font-size:12px}
+  .rl-empty{padding:11px 12px;font-size:11.5px;color:#98a2b3}
+  .rl-add{margin-bottom:14px}
+  .lc-radio{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#344054;cursor:pointer;white-space:nowrap}
+  .lc-radio input{accent-color:#2563eb;width:14px;height:14px;margin:0;cursor:pointer}
   .wk-list{display:inline-flex;gap:4px;flex-wrap:wrap}
   .wk{font-size:11.5px;padding:3px 9px;border:1px solid #e4e7ec;border-radius:20px;color:#667085;cursor:pointer;user-select:none;background:#fff}
   .wk.on{background:#eef4ff;border-color:#b2ccff;color:#1f4bd8;font-weight:500}
@@ -488,9 +501,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v5a3 3 0 0 0 3 3h6"/></svg>
         路由与模板
       </a>
-      <a class="nav-item" data-view="recipients" data-title="收件人规则">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 6.5h4.5M16 10h3M16 13.5h4.5"/></svg>
-        收件人规则
+      <a class="nav-item" data-view="mailtypes" data-title="邮箱规则">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/><path d="M15.5 15.5h5"/></svg>
+        邮箱规则
       </a>
 
       <div class="nav-group">业务推送</div>
@@ -892,9 +905,6 @@
                 </tbody>
               </table>
             </div>
-            <div class="empty-note" style="text-align:left">
-              ℹ️ <b>动态解析优先级：</b>员工档案内部邮箱 → 员工档案外部邮箱 → OAS【邮箱推送管理 → 收件组】→ 钉钉组织架构用户邮箱。逐级兜底，任一级命中即停止；全部未命中时转入失败队列，由专人补录后重发。
-            </div>
           </div>
 
           <!-- 邮件模板面板 -->
@@ -944,18 +954,19 @@
       </section>
 
 
-      <!-- ============ 收件人规则（低代码·简化版） ============ -->
-      <section class="view" id="view-recipients">
+      <!-- ============ 邮箱规则 ============ -->
+      <section class="view" id="view-mailtypes">
         <div class="card">
           <div class="card-head">
             <div>
-              <div class="card-title">收件人角色</div>
+              <div class="card-title">邮箱规则</div>
+              <div class="card-desc">邮箱类型即取数来源，路由规则里按优先级逐级兜底；每个类型可写取数脚本。</div>
             </div>
             <div class="card-head-actions">
-              <button class="btn btn-primary btn-sm" onclick="lcAddRole()">+ 新增收件人角色</button>
+              <button class="btn btn-primary btn-sm" onclick="mtAdd()">+ 新增邮箱类型</button>
             </div>
           </div>
-          <div class="card-body" style="padding:0" id="rcRuleList"></div>
+          <div class="card-body" style="padding:0" id="mtList"></div>
         </div>
       </section>
 
@@ -1045,7 +1056,7 @@
           </div>
           <div class="field">
             推送状态：
-            <select><option>全部</option><option>已发送</option><option>待触发</option><option>失败</option></select>
+            <select><option>全部</option><option>已发送</option><option>失败</option></select>
           </div>
           <div class="toolbar-right">
             <button class="btn">导出</button>
@@ -1056,12 +1067,12 @@
           <div class="card-head">
             <div>
               <div class="card-title">清关资料推送队列</div>
-              <div class="card-desc">审批状态变更为「已通过」的瞬间触发，每个货柜独立成封，附件取自审批通过的清关资料</div>
+              <div class="card-desc">审批状态变更为「已通过」的触发，每个货柜独立成封，附件取自审批通过的清关资料</div>
             </div>
           </div>
           <table>
             <thead>
-              <tr><th>货柜号</th><th>目的国</th><th>国外公司</th><th>清关资料号</th><th>系统溢价</th><th>审批状态</th><th>推送状态</th><th>发送时间</th><th>操作</th></tr>
+              <tr><th>货柜号</th><th>目的国</th><th>国外公司</th><th>清关资料号</th><th>推送状态</th><th>发送时间</th><th>操作</th></tr>
             </thead>
             <tbody>
               <tr>
@@ -1069,8 +1080,6 @@
                 <td>意大利</td>
                 <td>ARTE LIGHT S.R.L.</td>
                 <td class="mono">AASCGHG202602250003</td>
-                <td class="num">€ 1,284.50</td>
-                <td><span class="badge green">已通过</span></td>
                 <td><span class="badge green">已发送</span></td>
                 <td class="num">10-26 09:42</td>
                 <td><button class="btn btn-sm btn-ghost" onclick="openContainerPreview('MSKU1234567','意大利','ARTE LIGHT S.R.L.','admin02@artelights.com','AASCGHG202602250003')">查看邮件</button></td>
@@ -1080,30 +1089,15 @@
                 <td>法国</td>
                 <td>AIGOSTAR SARL</td>
                 <td class="mono">AASCGHG202602250002</td>
-                <td class="num">€ 968.20</td>
-                <td><span class="badge green">已通过</span></td>
                 <td><span class="badge green">已发送</span></td>
                 <td class="num">10-26 11:15</td>
                 <td><button class="btn btn-sm btn-ghost" onclick="openContainerPreview('TCLU7654321','法国','AIGOSTAR SARL','Aigostarfr@aigostar.com','AASCGHG202602250002')">查看邮件</button></td>
               </tr>
-              <tr>
-                <td class="mono"><b>OOLU9081726</b></td>
-                <td>意大利</td>
-                <td>EURO PET S.R.L.</td>
-                <td class="mono">AASCGHG202602250004</td>
-                <td class="num">€ 1,102.00</td>
-                <td><span class="badge amber">审批中</span></td>
-                <td><span class="badge gray">待触发</span></td>
-                <td>—</td>
-                <td><span style="font-size:12px;color:#98a2b3">审批通过后自动发送</span></td>
-              </tr>
-              <tr>
+                            <tr>
                 <td class="mono"><b>CMAU3344556</b></td>
                 <td>西班牙</td>
                 <td>IMPERIAL NOBLEZA SL</td>
                 <td class="mono">AASCGHG202602250001</td>
-                <td class="num">€ 640.75</td>
-                <td><span class="badge green">已通过</span></td>
                 <td><span class="badge red" onclick="goToFail()">失败</span></td>
                 <td class="num">10-26 12:03</td>
                 <td><button class="btn btn-sm" onclick="goToFail()">处理</button></td>
@@ -1147,7 +1141,7 @@
           <div class="card-head">
             <div>
               <div class="card-title">缺货删单推送队列</div>
-              <div class="card-desc">仓库复核完成且存在商品删除记录时即时上报并推送；每条删单记录独立成一封邮件，不设等待窗口</div>
+              <div class="card-desc">仓库复核完成且存在商品删除记录时上报并推送；每张销售单删单记录独立成一封邮件</div>
             </div>
             <div class="card-head-actions">
               <span class="badge orange">复核完成即时推送</span>
@@ -1228,78 +1222,6 @@
           </table>
         </div>
 
-        <div class="two-col" style="grid-template-columns:1.05fr 1fr">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">账套 × 语言匹配</div>
-                <div class="card-desc">语言版本由账套国家标识 + 销售单所属部门共同决定</div>
-              </div>
-            </div>
-            <div class="card-body" style="padding:14px 16px">
-              <div class="lang-map">
-                <div class="lang-map-cell head">账套</div>
-                <div class="lang-map-cell head">国家标识</div>
-                <div class="lang-map-cell head">默认语言</div>
-                <div class="lang-map-cell head">判定依据</div>
-
-                <div class="lang-map-cell">西班牙账套</div>
-                <div class="lang-map-cell">ES</div>
-                <div class="lang-map-cell"><span class="lg">Español</span></div>
-                <div class="lang-map-cell" style="font-size:11.5px;color:#667085">账套国家</div>
-
-                <div class="lang-map-cell">意大利账套</div>
-                <div class="lang-map-cell">IT</div>
-                <div class="lang-map-cell"><span class="lg">Italiano</span></div>
-                <div class="lang-map-cell" style="font-size:11.5px;color:#667085">账套国家</div>
-
-                <div class="lang-map-cell">波兰账套</div>
-                <div class="lang-map-cell">PL</div>
-                <div class="lang-map-cell"><span class="lg">Polski</span></div>
-                <div class="lang-map-cell" style="font-size:11.5px;color:#667085">账套国家</div>
-
-                <div class="lang-map-cell">集团 / 无账套</div>
-                <div class="lang-map-cell">—</div>
-                <div class="lang-map-cell"><span class="lg">中文</span></div>
-                <div class="lang-map-cell" style="font-size:11.5px;color:#667085">系统默认</div>
-              </div>
-              <div class="cfg-note">
-                部门级例外（西/意/波一部用中文、荷兰部用 English）在模板组内单独指定语言版本，不覆盖账套默认规则；新增账套时只需在组织配置填写国家标识，语言自动生效。
-              </div>
-              <div class="cfg-note" style="margin-top:10px">
-                邮件主题、正文、明细表头与合计单位随语言版本整体切换；附件文件名统一为「销售单号_缺货删单明细_日期.xlsx」，便于跨语言检索与归档。
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">本场景规则要点</div>
-                <div class="card-desc">场景配置全部界面化，与其他场景互相隔离</div>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="form-section" style="padding-top:0">触发规则</div>
-              <ul style="list-style:none">
-                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 触发时机：仓库复核完成，且检测到商品删除记录（账套：西班牙 / 意大利 / 波兰）</li>
-                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 发送时机：事件到达即生成并发送，不设等待窗口，每条删单记录独立成封</li>
-                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 幂等键：销售单号，同一销售单重复上报只发一次</li>
-              </ul>
-              <div class="form-section" style="margin-top:8px">收件人</div>
-              <ul style="list-style:none">
-                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 收件人：销售单业务员</li>
-                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 抄送：品牌经理（必选）+ 单据创建人（可配置）</li>
-                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 取值：员工档案内部邮箱 → 外部邮箱 → OAS 收件组 → 钉钉组织架构邮箱，逐级兜底</li>
-              </ul>
-              <div class="form-section" style="margin-top:8px">内容与附件</div>
-              <ul style="list-style:none">
-                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 正文内嵌缺货明细表（条码 / 商品 / 订单数量 / 删除数量 / 删除金额）+ 合计，语言随账套国家</li>
-                <li style="font-size:12.5px;color:#475467;padding:6px 0;line-height:1.7">• 附件：销售单退回商品查询完整明细 <span class="mono" style="font-size:11.5px">SO-xxx_缺货删单明细_日期.xlsx</span></li>
-              </ul>
-            </div>
-          </div>
-        </div>
       </section>
 
       <!-- ============ 推送日志 ============ -->
@@ -1851,17 +1773,14 @@
       </div>
       <div id="timerBox">
         <div class="form-row">
-          <label>执行频率</label>
+          <label>执行周期</label>
           <div class="inline-row">
-            <select id="timerFreq" onchange="lcTimerFreqUI()" style="width:86px">
+            <select id="cycleType" onchange="lcCycleUI()" style="width:86px">
               <option value="daily">每日</option>
               <option value="weekly">每周</option>
               <option value="monthly">每月</option>
             </select>
-            <span class="inline-row" id="timerDaily">
-              <input type="time" value="01:00" id="timerAt" /><span class="muted">触发一次</span>
-            </span>
-            <span class="inline-row" id="timerWeekly" style="display:none;gap:5px">
+            <span class="inline-row" id="cycleWeekly" style="display:none;gap:5px">
               <span class="wk-list" id="wkList">
                 <span class="wk on" onclick="this.classList.toggle('on')">周一</span>
                 <span class="wk" onclick="this.classList.toggle('on')">周二</span>
@@ -1871,36 +1790,54 @@
                 <span class="wk" onclick="this.classList.toggle('on')">周六</span>
                 <span class="wk" onclick="this.classList.toggle('on')">周日</span>
               </span>
-              <input type="time" value="01:00" id="timerAtW" /><span class="muted">触发</span>
             </span>
-            <span class="inline-row" id="timerMonthly" style="display:none">
+            <span class="inline-row" id="cycleMonthly" style="display:none">
               <span class="muted">每月</span>
-              <select id="timerDay" style="width:92px">
+              <select id="cycleDay" style="width:92px">
                 <option>1 日</option><option>5 日</option><option>10 日</option><option>15 日</option>
                 <option>20 日</option><option>25 日</option><option>28 日</option><option>月末</option>
               </select>
-              <input type="time" value="01:00" id="timerAtM" /><span class="muted">触发</span>
             </span>
           </div>
         </div>
         <div class="form-row">
-          <label>执行期间</label>
-          <div class="inline-row">
-            <input type="time" value="01:00" id="timerFrom" /><span class="muted">至</span>
-            <input type="time" value="02:00" id="timerTo" /><span class="muted">，每</span>
-            <select id="timerStep" style="width:104px"><option>5 分钟</option><option>10 分钟</option><option>15 分钟</option><option>30 分钟</option></select>
-            <span class="muted">执行一次</span>
+          <label>任务类型</label>
+          <div class="inline-row" style="gap:18px">
+            <label class="lc-radio"><input type="radio" name="taskType" value="fixed" checked onchange="lcTaskTypeUI()">固定时间点调度</label>
+            <label class="lc-radio"><input type="radio" name="taskType" value="freq" onchange="lcTaskTypeUI()">高频调度</label>
           </div>
         </div>
-        <div class="form-row" style="align-items:flex-start;margin-bottom:14px">
-          <label></label>
-          <div class="lc-hintx" style="text-align:left">在「执行期间」内按间隔轮询待发数据，发完即止；无数据则跳过本次，不发送空邮件。</div>
+        <div class="form-row" id="taskFixedRow">
+          <label>执行时间</label>
+          <div class="inline-row">
+            <input type="time" value="01:00" id="taskAt" /><span class="muted">触发 1 次</span>
+          </div>
         </div>
-      </div>
+        <div id="taskFreqBox" style="display:none">
+          <div class="form-row">
+            <label>执行期间</label>
+            <div class="inline-row">
+              <input type="time" value="01:00" id="taskFrom" /><span class="muted">至</span>
+              <input type="time" value="02:00" id="taskTo" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>执行间隔</label>
+            <div class="inline-row">
+              <span class="muted">每</span>
+              <input type="number" id="taskStep" value="10" min="1" step="1" style="width:80px" />
+              <span class="muted">分钟执行一次</span>
+            </div>
+          </div>
+          <div class="form-row" style="align-items:flex-start;margin-bottom:12px">
+            <label></label>
+            <div class="lc-hintx" style="text-align:left;display:block">在执行期间内按间隔轮询待发数据，发完即止；无数据跳过本次，不发送空邮件。</div>
+          </div>
+        </div>
       <div class="form-row">
         <label>语言匹配</label>
         <select>
-          <option>按账套国家标识 + 销售单部门自动匹配</option>
+          <option>取主收件人语言</option>
           <option>固定语言 · 中文</option>
           <option>固定语言 · Español</option>
           <option>固定语言 · English</option>
@@ -2564,10 +2501,13 @@
    只保留：主收件人角色 / 抄送角色 / 邮箱来源优先级 + 一行表达式
    ================================================================== */
 const RC = {
-  sources: [
-    { code:'emp_internal', name:'员工档案 · 内部邮箱',  short:'内部邮箱' },
-    { code:'emp_external', name:'员工档案 · 外部邮箱',  short:'外部邮箱' },
-    { code:'oas_group',    name:'OAS 邮箱推送管理 · 收件组', short:'收件组' }
+  mailTypes: [
+    { code:'emp_internal', name:'员工档案 · 内部邮箱', short:'内部邮箱', enabled:true, custom:false,
+      script:'// 员工档案 · 内部邮箱\nreturn db.employee(ctx.member.id).email_internal;' },
+    { code:'emp_external', name:'员工档案 · 外部邮箱', short:'外部邮箱', enabled:true, custom:false,
+      script:'// 员工档案 · 外部邮箱\nreturn db.employee(ctx.member.id).email_external;' },
+    { code:'oas_group',    name:'OAS 邮箱推送管理 · 收件组', short:'收件组', enabled:true, custom:false,
+      script:'// OAS 收件组\nreturn oas.group(ctx.roleCode).email;' }
   ],
 
   roles: [
@@ -2596,13 +2536,9 @@ const RC = {
     { code:'RCP-CTNR-03',  name:'清关资料通知', scene:'SCN-HK-OV-CTNR',
       to:['BIZ_SPEC'], cc:['BRAND_MGR'],
       sources:['emp_external','oas_group','emp_internal'], status:'启用' }
-  ],
-  scripts: {
-    emp_internal: { custom:false, code:'// 员工档案 · 内部邮箱\n// 返回邮箱字符串即生效，返回空则回落到档案字段\nreturn db.employee(ctx.member.id).email_internal;' },
-    emp_external: { custom:false, code:'// 员工档案 · 外部邮箱\nreturn db.employee(ctx.member.id).email_external;' },
-    oas_group:    { custom:false, code:'// OAS 收件组\nreturn oas.group(ctx.role).email;' }
-  }
+  ]
 };
+RC.sources = RC.mailTypes;
 
 const lcEsc = function(s){
   return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
@@ -2782,22 +2718,29 @@ function lcChipHTML(attr, code, on, num){
     lcEsc(r ? r.name : code) + '<span class="cd">' + lcEsc(code) + '</span></span>';
 }
 
+function lcRoleRows(list, kind){
+  if (!list.length) return '<div class="rl-empty">暂无角色，点下方「+ 增加角色」</div>';
+  return list.map(function(code, i){
+    const r = lcRole(code) || { code:code, name:code, script:'' };
+    const hasFn = !!(r.script || '').trim();
+    return '<div class="rl-row">' +
+      '<span class="rl-name">' + lcEsc(r.name) + '<span class="cd">' + lcEsc(r.code) + '</span></span>' +
+      '<span class="rl-fn">' + (hasFn ? '自定义取数函数' : '角色档案 + 邮箱类型') + '</span>' +
+      '<span class="rl-act">' +
+        '<span class="link" data-rolefn="' + code + '">取数函数</span>' +
+        '<span style="color:#e4e7ec;margin:0 6px">|</span>' +
+        '<span class="link" data-roledel="' + kind + ':' + i + '">移除</span>' +
+      '</span></div>';
+  }).join('');
+}
+
 function lcEditorHTML(){
-  const toChips = RC.roles.map(function(r){
-    const i = LC.to.indexOf(r.code);
-    return lcChipHTML('role', r.code, i >= 0, i >= 0 ? i + 1 : 0);
-  }).join('');
-  const ccChips = RC.roles.map(function(r){
-    return lcChipHTML('cc', r.code, LC.cc.indexOf(r.code) >= 0, 0);
-  }).join('');
   const srcRows = LC.order.map(function(code, i){
-    const s = lcSrc(code);
-    const sc = RC.scripts[code] || {};
+    const s = lcSrc(code) || { name:code };
     return '<div class="lc-src' + (LC.on[code] ? '' : ' off') + '">' +
       '<label class="lc-sw"><input type="checkbox" data-srcon="' + code + '"' + (LC.on[code] ? ' checked' : '') + ' />启用</label>' +
       '<span class="rank">' + (i + 1) + '</span>' +
       '<span class="nm">' + lcEsc(s.name) + '</span>' +
-      '<button class="lc-script' + (sc.custom ? ' on' : '') + '" data-script="' + code + '">脚本' + (sc.custom ? ' •' : '') + '</button>' +
       '<span class="mv">' +
         '<button class="lc-mini" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
         '<button class="lc-mini" data-down="' + i + '"' + (i === LC.order.length - 1 ? ' disabled' : '') + '>▼</button>' +
@@ -2805,22 +2748,30 @@ function lcEditorHTML(){
   }).join('');
 
   return '<div class="lc-block">' +
-      '<div class="lc-label">主收件人角色<span class="lc-hint">按点选顺序解析，可多选，全部保留</span></div>' +
-      '<div class="lc-chips" id="lcToChips">' + toChips + '</div>' +
+      '<div class="lc-label">主收件人角色<span class="lc-hint">列表可增删，每个角色可单独写取数函数</span></div>' +
+      '<div class="rl-list" id="lcToList">' + lcRoleRows(LC.to, 'to') + '</div>' +
+      '<button class="btn btn-sm rl-add" data-roleadd="to">+ 增加角色</button>' +
     '</div>' +
     '<div class="lc-block">' +
-      '<div class="lc-label">抄送角色<span class="lc-hint">可多选，自动去重并排除已在收件人的邮箱</span></div>' +
-      '<div class="lc-chips" id="lcCcChips">' + ccChips + '</div>' +
+      '<div class="lc-label">抄送角色<span class="lc-hint">自动去重并排除已在收件人的邮箱</span></div>' +
+      '<div class="rl-list" id="lcCcList">' + lcRoleRows(LC.cc, 'cc') + '</div>' +
+      '<button class="btn btn-sm rl-add" data-roleadd="cc">+ 增加角色</button>' +
     '</div>' +
     '<div class="lc-block">' +
-      '<div class="lc-label">邮箱来源优先级<span class="lc-hint">自上而下逐级兜底，取消勾选即跳过该级</span></div>' +
+      '<div class="lc-label">邮箱来源优先级<span class="lc-hint">取「邮箱规则」中的邮箱类型，自上而下逐级兜底</span></div>' +
       '<div class="lc-srcs" id="lcSrcList">' + srcRows + '</div>' +
+    '</div>' +
+    '<div class="lc-block">' +
+      '<div class="lc-label">未命中兜底<span class="lc-hint">所有来源都取不到邮箱时的处理</span></div>' +
+      '<select class="lc-select" id="lcMissFallback">' +
+        '<option>转入失败队列，由专人补录后重发</option>' +
+      '</select>' +
     '</div>' +
     '<details class="lc-adv"' + (LC.adv ? ' open' : '') + '>' +
       '<summary>高级：直接写表达式（可选）</summary>' +
       '<div class="inner">' +
         '<textarea class="lc-code" id="lcExpr" spellcheck="false">' + lcEsc(LC.expr) + '</textarea>' +
-        '<div class="lc-fnhint">可用函数：role("SALES_REP") · creator() · leader() · group("GRP-FIN") · union(a, b) · except(a, b) · fixed("a@b.com")；手动改写后，再点选角色或调整来源会被重新生成。</div>' +
+        '<div class="lc-fnhint">可用函数：role("SALES_REP") · creator() · group("GRP-FIN") · union(a, b) · except(a, b) · fixed("a@b.com")；手动改写后，再点选角色或调整来源会被重新生成。</div>' +
       '</div>' +
     '</details>' +
     '<div class="lc-bar">' +
@@ -2886,20 +2837,17 @@ function lcBind(){
   root.dataset.bound = '1';
 
   root.addEventListener('click', function(e){
-    const to = e.target.closest('[data-role]');
-    if (to){
-      const code = to.dataset.role;
-      const i = LC.to.indexOf(code);
-      if (i >= 0) LC.to.splice(i, 1); else LC.to.push(code);
+    const del = e.target.closest('[data-roledel]');
+    if (del){
+      const parts = del.dataset.roledel.split(':');
+      const arr = parts[0] === 'to' ? LC.to : LC.cc;
+      arr.splice(Number(parts[1]), 1);
       lcSyncExpr(); lcRenderEditor(); return;
     }
-    const cc = e.target.closest('[data-cc]');
-    if (cc){
-      const code = cc.dataset.cc;
-      const i = LC.cc.indexOf(code);
-      if (i >= 0) LC.cc.splice(i, 1); else LC.cc.push(code);
-      lcSyncExpr(); lcRenderEditor(); return;
-    }
+    const fnBtn = e.target.closest('[data-rolefn]');
+    if (fnBtn){ lcRoleFn(fnBtn.dataset.rolefn); return; }
+    const addBtn = e.target.closest('[data-roleadd]');
+    if (addBtn){ lcAddRoleTo(addBtn.dataset.roleadd); return; }
     const up = e.target.closest('[data-up]'), down = e.target.closest('[data-down]');
     if (up || down){
       const i = Number((up || down).dataset.up || (up || down).dataset.down);
@@ -2910,8 +2858,6 @@ function lcBind(){
       }
       return;
     }
-    const scBtn = e.target.closest('[data-script]');
-    if (scBtn){ lcOpenScript(scBtn.dataset.script); return; }
     if (e.target.id === 'lcRun'){ lcDoRun(); return; }
     if (e.target.id === 'lcApply'){ lcDoSave(); return; }
   });
@@ -3027,53 +2973,28 @@ function lcOpenRuleFromModal(){
 }
 
 /* ---------- 页面：规则列表 / 角色 ---------- */
-function lcRenderRules(){
-  const el = document.getElementById('rcRuleList');
-  if (!el) return;
-  const rows = RC.roles.map(function(r){
-    const scripted = !!(r.script || '').trim();
-    const off = r.enabled === false;
-    return '<tr' + (off ? ' style="opacity:.55"' : '') + '>' +
-      '<td class="mono nowrap">' + lcEsc(r.code) + '</td>' +
-      '<td><b>' + lcEsc(r.name) + '</b>' +
-        (off ? ' <span class="badge gray">已停用</span>' : '') +
-        (scripted ? ' <span class="badge blue">脚本取值</span>' : '') +
-      '</td>' +
-      '<td class="nowrap" style="text-align:right">' +
-        '<span class="link" onclick="lcAddRole(\'' + r.code + '\')">编辑</span>' +
-      '</td></tr>';
-  }).join('');
-  el.innerHTML = '<table class="t-tight"><thead><tr><th>角色编码</th><th>角色名称</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
-}
 
-function lcTestRole(code){
-  const r = lcRole(code);
-  if (!r) return;
-  const order = RC.sources.map(function(s){ return s.code; });
-  const res = lcResolve(r, order);
-  const mails = res.hits.map(function(x){ return x.email; });
-  const html =
-    '<div class="lc-tip">角色 <b>' + lcEsc(r.name) + '</b>（' + lcEsc(r.code) + '）当前取到 ' + mails.length + ' 个邮箱。' +
-    ((r.script || '').trim() ? '取值来自角色脚本。' : '取值来自成员档案与邮箱来源链。') + '</div>' +
-    (mails.length
-      ? '<div class="lc-out"><div class="lc-line"><b>邮箱</b><div class="lc-mails">' +
-          mails.map(function(m){ return '<span class="lc-mail">' + lcEsc(m) + '</span>'; }).join('') +
-        '</div></div></div>'
-      : '<div class="lc-err">未取到邮箱' + (r.enabled === false ? '：该角色已停用' : '：请检查脚本返回值或成员档案') + '</div>');
-  lcSubOpen(html, '角色试算 · ' + r.code, false);
+
+/* ---------- 执行周期 / 任务类型 ---------- */
+function lcCycleUI(){
+  const sel = document.getElementById('cycleType');
+  if (!sel) return;
+  const v = sel.value;
+  const w = document.getElementById('cycleWeekly');
+  const m = document.getElementById('cycleMonthly');
+  if (w) w.style.display = (v === 'weekly' ? 'inline-flex' : 'none');
+  if (m) m.style.display = (v === 'monthly' ? 'inline-flex' : 'none');
+}
+function lcTaskTypeUI(){
+  const sel = document.querySelector('input[name=taskType]:checked');
+  const v = sel ? sel.value : 'fixed';
+  const fixed = document.getElementById('taskFixedRow');
+  const freq = document.getElementById('taskFreqBox');
+  if (fixed) fixed.style.display = (v === 'freq' ? 'none' : 'grid');
+  if (freq) freq.style.display = (v === 'freq' ? 'block' : 'none');
 }
 
 /* ---------- 定时任务频率切换 ---------- */
-function lcTimerFreqUI(){
-  const sel = document.getElementById('timerFreq');
-  if (!sel) return;
-  const v = sel.value;
-  const map = { daily:'timerDaily', weekly:'timerWeekly', monthly:'timerMonthly' };
-  Object.keys(map).forEach(function(k){
-    const el = document.getElementById(map[k]);
-    if (el) el.style.display = (k === v ? 'inline-flex' : 'none');
-  });
-}
 
 /* ---------- 二级弹窗（不破坏上一层的编辑器） ---------- */
 function lcSubOpen(html, title, wide){
@@ -3096,108 +3017,75 @@ function lcSubClose(){
 }
 
 /* ---------- 取数脚本 ---------- */
-function lcMockDb(){
+function lcMockDb(member){
   return {
     employee: function(id){
-      return { id:id, name:'陈嘉铭', email_internal:'luna@aigostar.com', email_external:'luna.ext@aigostar.es' };
+      if (member) return member;
+      return { id:id, name:'陈嘉铭', emp_internal:'luna@aigostar.com', emp_external:'luna.ext@aigostar.es' };
     }
   };
 }
 function lcMockOas(){
-  return { group: function(code){ return { code:code, email:'sales-cn@aigostar.com' }; } };
+  const map = {
+    SALES_REP:'sales-cn@aigostar.com',
+    BRAND_MGR:'brand@aigostar.com',
+    CREATOR:'creator@aigostar.com',
+    BIZ_SPEC:'biz-support@aigostar.com'
+  };
+  return {
+    group: function(code){
+      return { code:code, email: map[code] || (String(code).toLowerCase() + '@aigostar.com') };
+    }
+  };
 }
 function lcScriptEmail(code, member, role){
-  const sc = RC.scripts[code];
-  if (!sc || !sc.custom) return '';
+  const mt = lcSrc(code);
+  if (!mt || !(mt.script || '').trim()) return '';
   try {
-    const fn = new Function('ctx','db','oas', sc.code);
-    const out = fn(
-      { member:member, role:role.name, doc:{ no:'SO-2026-0912', org:'ALPHA AIGOSTAR SL' } },
-      lcMockDb(), lcMockOas()
+    const out = new Function('ctx','db','oas', mt.script)(
+      { member:member, role:role.name, roleCode:role.code, doc:{ no:'SO-2026-0912', org:'ALPHA AIGOSTAR SL' } },
+      lcMockDb(member), lcMockOas()
     );
     return (typeof out === 'string' && out.indexOf('@') > 0) ? out : '';
   } catch (e){ return ''; }
 }
-function lcOpenScript(code){
-  const s = lcSrc(code), sc = RC.scripts[code] || { custom:false, code:'' };
-  const html =
-    '<div class="lc-tip">该来源的取数代码：返回邮箱字符串即生效，返回空则回落到员工档案字段。<br>可用对象：<b>ctx.member</b> / <b>ctx.role</b> / <b>ctx.doc</b>、<b>db</b>、<b>oas</b>。</div>' +
-    '<textarea class="lc-code" id="lcScriptCode" spellcheck="false">' + lcEsc(sc.code) + '</textarea>' +
-    '<div id="lcScriptOut" style="margin-top:9px"></div>' +
-    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">' +
-      '<button class="btn btn-sm" onclick="lcSubClose()">取消</button>' +
-      '<button class="btn btn-sm" id="lcScriptTest">校验并试算</button>' +
-      '<button class="btn btn-primary btn-sm" id="lcScriptSave">保存脚本</button>' +
-    '</div>';
-  lcSubOpen(html, '取数脚本 · ' + s.name, true);
-  document.getElementById('lcScriptTest').onclick = function(){ lcScriptRun(code); };
-  document.getElementById('lcScriptSave').onclick = function(){ lcScriptSave(code); };
-}
-function lcScriptRun(code){
-  const ta = document.getElementById('lcScriptCode'), out = document.getElementById('lcScriptOut');
-  let html;
-  try {
-    const fn = new Function('ctx','db','oas', ta.value);
-    const v = fn(
-      { member:{ id:'EMP-1024', name:'陈嘉铭', emp_internal:'luna@aigostar.com' }, role:'销售单业务员', doc:{ no:'SO-2026-0912', org:'ALPHA AIGOSTAR SL' } },
-      lcMockDb(), lcMockOas()
-    );
-    html = '<div class="lc-out"><div class="lc-line"><b>返回</b><div class="lc-mails">' +
-      (v && String(v).indexOf('@') > 0
-        ? '<span class="lc-mail">' + lcEsc(v) + '</span>'
-        : '<span style="color:#b42318">空值，将回落到档案字段</span>') +
-      '</div></div></div>';
-  } catch (e){
-    html = '<div class="lc-err">语法或运行错误：' + lcEsc(e.message) + '</div>';
-  }
-  out.innerHTML = html;
-}
-function lcScriptSave(code){
-  const ta = document.getElementById('lcScriptCode');
-  try { new Function('ctx','db','oas', ta.value); }
-  catch (e){
-    document.getElementById('lcScriptOut').innerHTML = '<div class="lc-err">语法错误：' + lcEsc(e.message) + '</div>';
-    toast('脚本存在语法错误');
-    return;
-  }
-  RC.scripts[code] = { custom:true, code:ta.value };
-  lcSubClose();
-  if (LC.root) lcRenderEditor();
-  toast('取数脚本已保存，试算时优先使用该脚本');
-}
 
 /* ---------- 新增角色 ---------- */
-function lcAddRole(code){
-  const r = code ? lcRole(code) : null;
-  const editing = !!r;
-  const draft = r || { code:'', name:'', enabled:true, script:'' };
+
+/* ---------- 角色取数函数 ---------- */
+function lcRoleFn(code){
+  const r = lcRole(code);
+  if (!r){ toast('角色不存在'); return; }
   const html =
-    '<div class="pl-field"><label>角色编码</label><input id="lcRCode" placeholder="如：REGIONAL_MGR" value="' + lcEsc(draft.code) + '"' + (editing ? ' readonly style="background:#f9fafb;color:#98a2b3"' : '') + ' /></div>' +
-    '<div class="pl-field"><label>角色名称</label><input id="lcRName" placeholder="如：区域经理" value="' + lcEsc(draft.name) + '" /></div>' +
-    '<div class="lc-hintx" style="margin:-2px 0 14px 90px">编码用于表达式 role("REGIONAL_MGR")。</div>' +
-    '<div class="pl-field"><label>角色取值脚本</label>' +
-      '<div class="pl-field-right" style="width:100%">' +
-        '<textarea class="lc-code" id="lcRRoleScript" spellcheck="false" style="min-height:96px" placeholder="// 返回邮箱字符串或邮箱数组，如：&#10;return [\"a@aigostar.com\", \"b@aigostar.com\"];">' + lcEsc(draft.script || '') + '</textarea>' +
-        '<div class="lc-fnhint">可用：ctx.role / ctx.roleCode / ctx.doc、db、oas；返回空数组即不发信。</div>' +
-      '</div>' +
-    '</div>' +
-    '<div class="pl-field"><label>启用</label>' +
-      '<div class="inline-row"><label class="lc-sw"><input type="checkbox" id="lcREnabled"' + (draft.enabled === false ? '' : ' checked') + '>启用该角色</label>' +
-      '<button class="btn btn-sm" id="lcRTest" style="margin-left:8px">校验并试算</button></div>' +
-    '</div>' +
-    '<div id="lcRRoleOut" style="margin-top:4px"></div>' +
-    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">' +
+    '<div class="lc-tip">角色 <b>' + lcEsc(r.name) + '</b>（' + lcEsc(r.code) + '）的取数函数：返回一个邮箱或邮箱数组即生效；留空则按「角色档案 + 邮箱来源优先级」逐级取。<br>可用：<b>ctx.role</b> / <b>ctx.roleCode</b> / <b>ctx.doc</b>、<b>db</b>、<b>oas</b>。</div>' +
+    '<textarea class="lc-code" id="lcRoleFnCode" spellcheck="false" placeholder="// 例：按单据取指定邮箱&#10;return [\"a@aigostar.com\", \"b@aigostar.com\"];">' + lcEsc(r.script || '') + '</textarea>' +
+    '<div id="lcRoleFnOut" style="margin-top:9px"></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">' +
       '<button class="btn btn-sm" onclick="lcSubClose()">取消</button>' +
-      '<button class="btn btn-primary btn-sm" id="lcRSave">' + (editing ? '保存' : '创建角色') + '</button>' +
+      '<button class="btn btn-sm" id="lcRoleFnTest">校验并试算</button>' +
+      '<button class="btn btn-primary btn-sm" id="lcRoleFnSave">保存函数</button>' +
     '</div>';
-  lcSubOpen(html, editing ? ('编辑角色 · ' + r.code) : '新增收件人角色', true);
-  document.getElementById('lcRSave').onclick = function(){ lcSaveRole(code); };
-  document.getElementById('lcRTest').onclick = lcRoleScriptTest;
+  lcSubOpen(html, '取数函数 · ' + r.code, true);
+  document.getElementById('lcRoleFnTest').onclick = lcRoleFnTest;
+  document.getElementById('lcRoleFnSave').onclick = function(){
+    const src = document.getElementById('lcRoleFnCode').value || '';
+    if (src.trim()){
+      try { new Function('ctx','db','oas', src); }
+      catch (e){
+        document.getElementById('lcRoleFnOut').innerHTML = '<div class="lc-err">语法错误：' + lcEsc(e.message) + '</div>';
+        return;
+      }
+    }
+    r.script = src;
+    lcSubClose();
+    if (LC.root){ lcRenderEditor(); }
+    toast(src.trim() ? ('已保存 ' + r.name + ' 的取数函数') : ('已清空 ' + r.name + ' 的取数函数'));
+  };
 }
-function lcRoleScriptTest(){
-  const out = document.getElementById('lcRRoleOut');
-  const src = document.getElementById('lcRRoleScript').value;
-  if (!src.trim()){ out.innerHTML = '<div class="lc-err">脚本为空：该角色将回落到成员档案取数</div>'; return; }
+function lcRoleFnTest(){
+  const src = document.getElementById('lcRoleFnCode').value || '';
+  const out = document.getElementById('lcRoleFnOut');
+  if (!src.trim()){ out.innerHTML = '<div class="lc-err">函数为空：将按角色档案 + 邮箱来源优先级取数</div>'; return; }
   try {
     const v = new Function('ctx','db','oas', src)(
       { role:'测试角色', roleCode:'TEST', doc:{ no:'SO-2026-0912', org:'ALPHA AIGOSTAR SL' } },
@@ -3209,43 +3097,126 @@ function lcRoleScriptTest(){
     out.innerHTML = arr.length
       ? '<div class="lc-out"><div class="lc-line"><b>返回</b><div class="lc-mails">' +
           arr.map(function(m){ return '<span class="lc-mail">' + lcEsc(m) + '</span>'; }).join('') + '</div></div></div>'
-      : '<div class="lc-err">脚本没有返回有效邮箱（需含 @）</div>';
+      : '<div class="lc-err">函数没有返回有效邮箱（需含 @）</div>';
   } catch (e){
     out.innerHTML = '<div class="lc-err">语法或运行错误：' + lcEsc(e.message) + '</div>';
   }
 }
-function lcSaveRole(editCode){
-  const name = (document.getElementById('lcRName').value || '').trim();
-  const codeInput = document.getElementById('lcRCode').value || '';
-  const code = editCode || codeInput.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '');
-  const script = document.getElementById('lcRRoleScript').value || '';
-  const enabled = document.getElementById('lcREnabled').checked;
-  if (!name){ toast('请填写角色名称'); return; }
-  if (!code){ toast('请填写角色编码'); return; }
-  if (!editCode && lcRole(code)){ toast('角色编码已存在'); return; }
-  if (script.trim()){
-    try { new Function('ctx','db','oas', script); }
-    catch (e){
-      document.getElementById('lcRRoleOut').innerHTML = '<div class="lc-err">语法错误：' + lcEsc(e.message) + '</div>';
-      toast('角色脚本存在语法错误');
-      return;
+
+/* ---------- 规则内新增角色 ---------- */
+function lcAddRoleTo(kind){
+  const html =
+    '<div class="pl-field"><label>角色名称</label><input id="lcNewRoleName" placeholder="如：区域经理" /></div>' +
+    '<div class="pl-field"><label>取数函数</label>' +
+      '<div class="pl-field-right" style="width:100%">' +
+        '<textarea class="lc-code" id="lcNewRoleFn" spellcheck="false" style="min-height:88px" placeholder="// 可留空：按角色档案 + 邮箱来源优先级取&#10;return [\"a@aigostar.com\"];"></textarea>' +
+        '<div class="lc-fnhint">可用：ctx.role / ctx.roleCode / ctx.doc、db、oas。</div>' +
+      '</div>' +
+    '</div>' +
+    '<div id="lcNewRoleOut" style="margin-top:4px"></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">' +
+      '<button class="btn btn-sm" onclick="lcSubClose()">取消</button>' +
+      '<button class="btn btn-primary btn-sm" id="lcNewRoleSave">创建并加入</button>' +
+    '</div>';
+  lcSubOpen(html, kind === 'to' ? '增加主收件人角色' : '增加抄送角色', true);
+  document.getElementById('lcNewRoleSave').onclick = function(){
+    const name = (document.getElementById('lcNewRoleName').value || '').trim();
+    const fn = document.getElementById('lcNewRoleFn').value || '';
+    if (!name){ toast('请填写角色名称'); return; }
+    if (fn.trim()){
+      try { new Function('ctx','db','oas', fn); }
+      catch (e){
+        document.getElementById('lcNewRoleOut').innerHTML = '<div class="lc-err">语法错误：' + lcEsc(e.message) + '</div>';
+        return;
+      }
     }
-  }
-  const target = editCode ? lcRole(editCode) : null;
-  if (target){
-    target.name = name;
-    target.script = script;
-    target.enabled = enabled;
-  } else {
-    RC.roles.push({ code:code, name:name, enabled:enabled, script:script, members:[] });
-  }
-  lcSubClose();
-  lcRenderRules();
-  toast(target ? ('已保存角色 ' + name) : ('已新增角色 ' + name + '（' + code + '）'));
+    const code = 'CUSTOM_' + (RC.roles.length + 1);
+    RC.roles.push({ code:code, name:name, enabled:true, script:fn, members:[] });
+    const arr = kind === 'to' ? LC.to : LC.cc;
+    arr.push(code);
+    lcSubClose();
+    lcSyncExpr(); lcRenderEditor();
+    toast('已加入角色 ' + name);
+  };
+}
+
+/* ---------- 邮箱规则（邮箱类型） ---------- */
+function mtRender(){
+  const el = document.getElementById('mtList');
+  if (!el) return;
+  const rows = RC.mailTypes.map(function(t, i){
+    const sc = (t.script || '').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
+    return '<tr' + (t.enabled === false ? ' style="opacity:.55"' : '') + '>' +
+      '<td><b>' + lcEsc(t.name) + '</b></td>' +
+      '<td class="mono" style="font-size:11px;color:#667085;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + lcEsc(sc.slice(0, 90)) + '</td>' +
+      '<td><span class="badge ' + (t.enabled === false ? 'gray' : 'green') + '">' + (t.enabled === false ? '停用' : '启用') + '</span></td>' +
+      '<td class="nowrap" style="text-align:right"><span class="link" onclick="mtAdd(' + i + ')">编辑</span></td>' +
+    '</tr>';
+  }).join('');
+  el.innerHTML = '<table class="t-tight"><thead><tr><th>邮箱类型</th><th>邮箱取数脚本</th><th>状态</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+function mtAdd(idx){
+  const t = (idx === undefined || idx === null) ? null : RC.mailTypes[idx];
+  const d = t || { name:'', script:'', enabled:true };
+  const html =
+    '<div class="pl-field"><label>邮箱类型</label><input id="mtName" placeholder="如：客户联系人邮箱" value="' + lcEsc(d.name) + '" /></div>' +
+    '<div class="pl-field" style="align-items:start"><label style="padding-top:6px">邮箱取数脚本</label>' +
+      '<div style="width:100%">' +
+        '<textarea class="lc-code" id="mtScript" spellcheck="false" style="min-height:110px" placeholder="// 返回邮箱字符串或数组&#10;return [\"a@aigostar.com\"];">' + lcEsc(d.script) + '</textarea>' +
+        '<div class="lc-fnhint">可用：ctx.member（员工档案字段）/ ctx.role / ctx.doc、db.employee(id)、oas.group(code)。</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="pl-field"><label>启用</label><div class="inline-row"><label class="lc-sw"><input type="checkbox" id="mtEnabled"' + (d.enabled === false ? '' : ' checked') + '>启用该邮箱类型</label><button class="btn btn-sm" id="mtTest" style="margin-left:8px">校验并试算</button></div></div>' +
+    '<div id="mtOut" style="margin-top:4px"></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">' +
+      '<button class="btn btn-sm" onclick="lcSubClose()">取消</button>' +
+      '<button class="btn btn-primary btn-sm" id="mtSave">保存</button>' +
+    '</div>';
+  lcSubOpen(html, t ? ('编辑邮箱类型 · ' + t.name) : '新增邮箱类型', true);
+  document.getElementById('mtTest').onclick = function(){
+    const src = document.getElementById('mtScript').value || '';
+    const out = document.getElementById('mtOut');
+    if (!src.trim()){ out.innerHTML = '<div class="lc-err">脚本为空：该邮箱类型不参与取数</div>'; return; }
+    try {
+      const v = new Function('ctx','db','oas', src)(
+        { member:{ id:'EMP-1024', name:'陈嘉铭', emp_internal:'luna@aigostar.com', emp_external:'luna.ext@aigostar.es' }, role:'销售单业务员', roleCode:'SALES_REP', doc:{ no:'SO-2026-0912', org:'ALPHA AIGOSTAR SL' } },
+        lcMockDb(), lcMockOas()
+      );
+      const arr = (Array.isArray(v) ? v : [v]).map(function(x){
+        return (typeof x === 'string') ? x.trim() : (x && x.email ? String(x.email).trim() : '');
+      }).filter(function(x){ return x && x.indexOf('@') > 0; });
+      out.innerHTML = arr.length
+        ? '<div class="lc-out"><div class="lc-line"><b>返回</b><div class="lc-mails">' + arr.map(function(m){ return '<span class="lc-mail">' + lcEsc(m) + '</span>'; }).join('') + '</div></div></div>'
+        : '<div class="lc-err">脚本没有返回有效邮箱（需含 @）</div>';
+    } catch (e){
+      out.innerHTML = '<div class="lc-err">语法或运行错误：' + lcEsc(e.message) + '</div>';
+    }
+  };
+  document.getElementById('mtSave').onclick = function(){
+    const name = (document.getElementById('mtName').value || '').trim();
+    const script = document.getElementById('mtScript').value || '';
+    const enabled = document.getElementById('mtEnabled').checked;
+    if (!name){ toast('请填写邮箱类型'); return; }
+    if (script.trim()){
+      try { new Function('ctx','db','oas', script); }
+      catch (e){
+        document.getElementById('mtOut').innerHTML = '<div class="lc-err">语法错误：' + lcEsc(e.message) + '</div>';
+        return;
+      }
+    }
+    if (t){
+      t.name = name; t.script = script; t.enabled = enabled; t.custom = true;
+    } else {
+      RC.mailTypes.push({ code:'MAIL_' + (RC.mailTypes.length + 1), name:name, short:name, script:script, enabled:enabled, custom:true });
+    }
+    lcSubClose();
+    mtRender();
+    toast(t ? ('已保存邮箱类型 ' + name) : ('已新增邮箱类型 ' + name));
+  };
 }
 
 /* 初始化 */
-lcRenderRules();
+mtRender();
 
 </script>
 </body>
